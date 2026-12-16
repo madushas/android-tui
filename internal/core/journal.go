@@ -69,21 +69,43 @@ var jMu sync.Mutex
 
 func journalPath() string { return filepath.Join(DataDir, "journal.json") }
 
-func loadJournalLocked() []JEntry {
+func loadJournalLocked() ([]JEntry, error) {
 	var es []JEntry
-	if b, err := os.ReadFile(journalPath()); err == nil {
-		_ = json.Unmarshal(b, &es)
+	b, err := os.ReadFile(journalPath())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("read journal: %w", err)
+	}
+	if err := json.Unmarshal(b, &es); err != nil {
+		return nil, fmt.Errorf("journal is unreadable: %w", err)
+	}
+	return es, nil
+}
+
+func saveJournalLocked(es []JEntry) error {
+	MkdirPrivate(DataDir)
+	b, err := json.MarshalIndent(es, "", " ")
+	if err != nil {
+		return fmt.Errorf("encode journal: %w", err)
+	}
+	if err := WritePrivate(journalPath(), b); err != nil {
+		return fmt.Errorf("write journal: %w", err)
+	}
+	return nil
+}
+
+func LoadJournal() []JEntry {
+	jMu.Lock()
+	defer jMu.Unlock()
+	es, err := loadJournalLocked()
+	if err != nil {
+		Logf("err", "%v", err)
+		return nil
 	}
 	return es
 }
-
-func saveJournalLocked(es []JEntry) {
-	MkdirPrivate(DataDir)
-	b, _ := json.MarshalIndent(es, "", " ")
-	_ = WritePrivate(journalPath(), b)
-}
-
-func LoadJournal() []JEntry { jMu.Lock(); defer jMu.Unlock(); return loadJournalLocked() }
 
 // lockJournal serialises read-modify-write cycles across processes (TUI + CLI) with an O_EXCL lock file.
 // A lock older than 10s is treated as stale (a crashed process) and taken over. If the lock cannot be
@@ -105,24 +127,31 @@ func lockJournal() func() {
 	return func() {}
 }
 
-func appendJournal(es ...JEntry) {
+func appendJournal(es ...JEntry) error {
 	jMu.Lock()
 	defer jMu.Unlock()
 	defer lockJournal()()
-	saveJournalLocked(append(loadJournalLocked(), es...))
+	old, err := loadJournalLocked()
+	if err != nil {
+		return err
+	}
+	return saveJournalLocked(append(old, es...))
 }
 
-func markReverted(ids map[int64]bool) {
+func markReverted(ids map[int64]bool) error {
 	jMu.Lock()
 	defer jMu.Unlock()
 	defer lockJournal()()
-	es := loadJournalLocked()
+	es, err := loadJournalLocked()
+	if err != nil {
+		return err
+	}
 	for i := range es {
 		if ids[es[i].ID] {
 			es[i].Reverted = true
 		}
 	}
-	saveJournalLocked(es)
+	return saveJournalLocked(es)
 }
 
 var idSeq int64

@@ -17,6 +17,7 @@ type debloatTab struct {
 	loading bool
 	marks   map[string]bool
 	prof    *core.Profile
+	lw      int
 }
 
 func newDebloat() Tab {
@@ -66,12 +67,20 @@ func (d *debloatTab) state(m *Model, pkg string) string {
 func (d *debloatTab) buildRows(m *Model) []row {
 	var rows []row
 	last := ""
+	labelW := 36
+	if d.lw > 0 {
+		labelW = max(20, min(36, d.lw-52))
+	}
 	for i, e := range d.ents {
-		if !d.match(e.Pkg + " " + e.Label + " " + e.Pack) {
+		pack := e.Pack
+		if e.PackTitle != "" {
+			pack = e.PackTitle
+		}
+		if !d.match(e.Pkg + " " + e.Label + " " + e.Pack + " " + pack) {
 			continue
 		}
 		if e.Pack != last {
-			rows = append(rows, hdrRow(e.Pack+" pack"))
+			rows = append(rows, hdrRow(pack))
 			last = e.Pack
 		}
 		st := d.state(m, e.Pkg)
@@ -80,35 +89,51 @@ func (d *debloatTab) buildRows(m *Model) []row {
 			mark = "[x]"
 		}
 		g := map[string]string{"installed": "●", "disabled": "○", "removed": "✗"}[st]
-		plain := fmt.Sprintf("%s %s %s %-8s %-9s %s", mark, g, padR(clipS(e.Label, 36), 36), e.Risk, st, e.Why)
-		sty := sOKB.Render(mark) + " " + map[string]lipglossStyle{"installed": sOK}[st].Render(g) + " " + padR(clipS(e.Label, 36), 36) + " " + riskStyle(e.Risk).Render(padR(e.Risk, 8)) + " " + sDim.Render(padR(st, 9)+" "+e.Why)
+		gst := map[string]lipglossStyle{"installed": sOK, "disabled": sWarn, "removed": sDim}[st]
+		label := padR(clipS(e.Label, labelW), labelW)
+		plain := fmt.Sprintf("%s %s %s %-8s %-9s %s", mark, g, label, e.Risk, st, e.Why)
+		sty := sOKB.Render(mark) + " " + gst.Render(g) + " " + label + " " + riskStyle(e.Risk).Render(padR(e.Risk, 8)) + " " + gst.Render(padR(st, 9)) + " " + sDim.Render(e.Why)
 		rows = append(rows, row{text: plain, sty: sty, d: i})
 	}
 	return rows
 }
 
 func (d *debloatTab) Hints() []hint {
-	return []hint{{"Space", "mark"}, {"a", "mark all safe"}, {"d", "disable"}, {"u", "uninstall (user 0)"}, {"e", "restore"}, {"S", "snapshot"}, {"R", "restore snapshot"}, {"r", "reload"}, {"/", "filter"}}
+	return []hint{{"Space", "mark"}, {"a", "mark all safe"}, {"d", "disable"}, {"u", "uninstall (user 0)"}, {"e", "restore"}, {"S", "snapshot"}, {"R", "restore snapshot"}, {"c", "community lists"}, {"r", "reload"}, {"/", "filter"}}
 }
 
 func (d *debloatTab) Footer() string {
-	return fmt.Sprintf("%d known bloat packages installed", len(d.ents))
+	marked, packs := 0, map[string]bool{}
+	for _, e := range d.ents {
+		if d.marks[e.Pkg] {
+			marked++
+		}
+		packs[e.Pack] = true
+	}
+	return fmt.Sprintf("%d installed · %d marked · %d pack(s)", len(d.ents), marked, len(packs))
 }
 
 func (d *debloatTab) View(m *Model, w, h int, focused bool) []string {
 	if o, ok := offline(m, w, h); ok {
 		return o
 	}
+	d.lw = w
 	d.head = func(m *Model) string {
-		s := sDim.Render("Only packages that exist on this device and match its brand/SoC/form factor are listed. Disable is reversible; a snapshot is saved before every batch.")
+		var s string
+		if p := m.profile(); p != nil {
+			s = sAccB.Render(p.Summary()) + sDim.Render("  ·  disabled packages are reversible; snapshots before batches")
+		} else {
+			s = sDim.Render("Only installed bloat packages matching this device are listed.")
+		}
+		s += filterChip(d.flt)
 		if d.loading {
-			s = sDim.Render(spinner(m.frame) + " reading packages…")
+			s += sDim.Render("   " + spinner(m.frame) + " reading packages…")
 		}
 		return s
 	}
 	out := d.viewRows(m, w, h, focused)
 	if d.loaded && len(d.rows) == 0 {
-		out = append(out, "  "+sDim.Render("None of the known bloat packages are installed here. Use the Apps tab for anything else."))
+		out = append(out, "  "+sDim.Render("None of the known bloat packages are installed here. Press c to download a community list, or use the Apps tab for anything else."))
 	}
 	return out
 }
@@ -141,7 +166,7 @@ func (d *debloatTab) batch(m *Model, verb, state string, ents []core.DebloatEntr
 			}
 			core.EnsureBaseline(p)
 			snap, serr := core.SaveDebloatSnapshot(p, pk, verb)
-			group := fmt.Sprintf("debloat@%d", time.Now().Unix())
+			group := fmt.Sprintf("debloat@%d", time.Now().UnixNano())
 			ok, bad, last := 0, 0, ""
 			for _, e := range ents {
 				r := core.ApplyOp(p, group, strings.Title(verb)+" "+e.Pkg, core.Op{Kind: "pkg", Pkg: e.Pkg}, state, false) //nolint:staticcheck
@@ -186,6 +211,8 @@ func (d *debloatTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		d.askFilter(m)
 	case "r":
 		d.loaded = false
+	case "c":
+		return true, d.communityMenu(m)
 	case " ":
 		if r := d.cur(); r != nil {
 			e := d.ents[r.d.(int)]

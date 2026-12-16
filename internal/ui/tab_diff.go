@@ -34,7 +34,20 @@ func (d *diffTab) Reload() { d.loadT = time.Time{} }
 func (d *diffTab) Tick(m *Model) tea.Cmd {
 	if m.tgt().online() && time.Since(d.loadT) > 3*time.Second {
 		d.loadT = time.Now()
+		markFile := ""
+		if d.mark != nil {
+			markFile = d.mark.File
+		}
 		d.snaps = core.ListSnapshots(m.tgt().serial())
+		d.mark = nil
+		if markFile != "" {
+			for _, s := range d.snaps {
+				if s.File == markFile {
+					d.mark = s
+					break
+				}
+			}
+		}
 	}
 	return nil
 }
@@ -43,7 +56,7 @@ func (d *diffTab) buildRows(m *Model) []row {
 	rows := []row{
 		{text: "＋ Take settings snapshot (settings + device_config)", sty: sAcc.Render("＋ Take settings snapshot (settings + device_config)"), d: diffRow{act: 0}},
 		{text: "＋ Take settings snapshot including system properties", sty: sAcc.Render("＋ Take settings snapshot including system properties"), d: diffRow{act: 1}},
-		hdrRow(fmt.Sprintf("Saved settings snapshots (%d) — Enter compares with the device now · Space marks one as the 'before' for comparing two", len(d.snaps))),
+		hdrRow(fmt.Sprintf("Saved settings snapshots (%d)", len(d.snaps))),
 	}
 	for _, s := range d.snaps {
 		mk := "  "

@@ -112,9 +112,7 @@ func (f *filesTab) View(m *Model, w, h int, focused bool) []string {
 	}
 	f.head = func(m *Model) string {
 		s := sAccB.Render(f.cwd)
-		if f.flt != "" {
-			s += sWarn.Render("   filter: " + f.flt)
-		}
+		s += filterChip(f.flt)
 		if f.loading {
 			s += sDim.Render("   " + spinner(m.frame))
 		}
@@ -122,7 +120,7 @@ func (f *filesTab) View(m *Model, w, h int, focused bool) []string {
 	}
 	out := f.viewRows(m, w, h, focused)
 	if len(f.rows) == 0 && !f.loading {
-		out = append(out, "  "+sDim.Render("(empty)"))
+		out = append(out, emptyState("▢", "(empty)", "h up · n new folder · u push · c go to path")...)
 	}
 	return out
 }

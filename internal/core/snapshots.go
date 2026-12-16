@@ -90,8 +90,8 @@ func TakeSnapshot(p *Profile, label string, props bool) (*SettingsSnap, error) {
 		propOut = Exec(p.Serial, "getprop", false).Out
 	}
 	s := &SettingsSnap{TS: time.Now(), Serial: p.Serial, Model: p.Model, Label: label, Data: parseSnap(r.Out, props, propOut)}
-	MkdirP(snapDir())
-	s.File = filepath.Join(snapDir(), fmt.Sprintf("%s-%s.json", safeName(p.Serial), s.TS.Format("20060102-150405")))
+	MkdirPrivate(snapDir())
+	s.File = filepath.Join(snapDir(), fmt.Sprintf("%s-%s.json", safeName(p.Serial), s.TS.Format("20060102-150405.000000000")))
 	b, _ := json.MarshalIndent(s, "", " ")
 	return s, WritePrivate(s.File, b)
 }
@@ -171,8 +171,8 @@ func SaveDebloatSnapshot(p *Profile, pkgs []string, reason string) (*DebloatSnap
 		}
 		s.Packages[k] = st
 	}
-	MkdirP(debloatDir())
-	s.File = filepath.Join(debloatDir(), fmt.Sprintf("%s-%s.json", safeName(p.Serial), s.TS.Format("20060102-150405")))
+	MkdirPrivate(debloatDir())
+	s.File = filepath.Join(debloatDir(), fmt.Sprintf("%s-%s.json", safeName(p.Serial), s.TS.Format("20060102-150405.000000000")))
 	b, _ := json.MarshalIndent(s, "", " ")
 	return s, WritePrivate(s.File, b)
 }

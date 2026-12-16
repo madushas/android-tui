@@ -22,6 +22,7 @@ type tweaksTab struct {
 	showAll bool
 	marks   map[string]bool
 	prof    *core.Profile
+	lw      int
 }
 
 func newTweaks() Tab {
@@ -88,6 +89,10 @@ func riskStyle(r string) lipglossStyle {
 func (t *tweaksTab) buildRows(m *Model) []row {
 	var rows []row
 	last := ""
+	titleW := 46
+	if t.lw > 0 {
+		titleW = max(24, min(46, t.lw-38))
+	}
 	for i := range t.items {
 		it := t.items[i]
 		if !it.OK && !t.showAll {
@@ -108,12 +113,12 @@ func (t *tweaksTab) buildRows(m *Model) []row {
 		if !it.OK {
 			g = "✗"
 		}
-		tag := it.Risk
+		suffix := ""
 		if it.Reboot {
-			tag += " · reboot"
+			suffix += " · reboot"
 		}
 		if it.Pack != "universal" {
-			tag += " · " + it.Pack
+			suffix += " · " + it.Pack
 		}
 		extra := ""
 		switch {
@@ -122,15 +127,20 @@ func (t *tweaksTab) buildRows(m *Model) []row {
 		case it.state == "preset" || (it.state != "on" && it.state != "off" && it.state != "action" && it.cur != ""):
 			extra = "now: " + it.cur
 		}
-		w := 46
-		plain := fmt.Sprintf("%s %s %s %s %s", mark, g, padR(clipS(it.Title, w), w), padR(tag, 22), extra)
-		gs := map[string]lipglossStyle{"on": sOKB, "partial": sWarn}[it.state]
+		title := padR(clipS(it.Title, titleW), titleW)
+		plainTag := padR(it.Risk+suffix, 22)
+		plain := fmt.Sprintf("%s %s %s %s %s", mark, g, title, plainTag, extra)
 		if !it.OK {
-			plain = fmt.Sprintf("%s %s %s %s", mark, g, padR(clipS(it.Title, w), w), "— "+extra)
+			plain = fmt.Sprintf("%s %s %s %s", mark, g, title, "— "+extra)
 			rows = append(rows, row{text: plain, sty: sDim.Render(plain), d: i})
 			continue
 		}
-		sty := sOKB.Render(mark) + " " + gs.Render(g) + " " + padR(clipS(it.Title, w), w) + " " + riskStyle(it.Risk).Render(padR(tag, 22)) + " " + sDim.Render(extra)
+		gs, knownGlyph := map[string]lipglossStyle{"on": sOKB, "partial": sWarn, "action": sAcc, "preset": sMag, "off": sDim, "unknown": sWarn}[it.state]
+		if !knownGlyph {
+			gs = sDim
+		}
+		sty := sOKB.Render(mark) + " " + gs.Render(g) + " " + title + " " +
+			riskStyle(it.Risk).Render(padR(it.Risk, 8)) + sDim.Render(padR(clipS(suffix, 14), 14)) + " " + sDim.Render(extra)
 		rows = append(rows, row{text: plain, sty: sty, d: i})
 	}
 	return rows
@@ -154,13 +164,14 @@ func (t *tweaksTab) Footer() string {
 			ok++
 		}
 	}
-	return fmt.Sprintf("%d applicable / %d", ok, n)
+	return fmt.Sprintf("%d applicable / %d · ● on ○ off ◐ partial", ok, n)
 }
 
 func (t *tweaksTab) View(m *Model, w, h int, focused bool) []string {
 	if o, ok := offline(m, w, h); ok {
 		return o
 	}
+	t.lw = w
 	p := m.profile()
 	t.head = func(m *Model) string {
 		if p == nil {
@@ -173,10 +184,7 @@ func (t *tweaksTab) View(m *Model, w, h int, focused bool) []string {
 		if t.loading {
 			s += sDim.Render("  " + spinner(m.frame))
 		}
-		if t.flt != "" {
-			s += sWarn.Render("   filter: " + t.flt)
-		}
-		return s
+		return s + filterChip(t.flt)
 	}
 	return t.viewRows(m, w, h, focused)
 }
@@ -353,7 +361,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 					return m.job("disable loggers", false, func() cont {
 						core.EnsureBaseline(p)
 						ok, fail, last := 0, 0, ""
-						group := fmt.Sprintf("loggers@%d", time.Now().Unix())
+						group := fmt.Sprintf("loggers@%d", time.Now().UnixNano())
 						for _, c := range plan {
 							e := core.ApplyOp(p, group, it.Title, core.Op{Kind: "prop", Key: c.Key}, c.New, false)
 							if e.Err != "" {

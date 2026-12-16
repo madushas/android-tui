@@ -61,12 +61,13 @@ type Tweak struct {
 }
 
 type DebloatEntry struct {
-	Pkg      string   `json:"pkg"`
-	Label    string   `json:"label"`
-	Risk     string   `json:"risk"`
-	Why      string   `json:"why"`
-	Requires Requires `json:"requires,omitempty"`
-	Pack     string   `json:"-"`
+	Pkg       string   `json:"pkg"`
+	Label     string   `json:"label"`
+	Risk      string   `json:"risk"`
+	Why       string   `json:"why"`
+	Requires  Requires `json:"requires,omitempty"`
+	Pack      string   `json:"-"`
+	PackTitle string   `json:"-"`
 }
 
 type Pack struct {
@@ -94,6 +95,7 @@ func LoadPacks() []Pack {
 		}
 		for i := range p.Debloat {
 			p.Debloat[i].Pack = p.Pack
+			p.Debloat[i].PackTitle = p.Title
 		}
 		out = append(out, p)
 	}

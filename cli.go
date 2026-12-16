@@ -69,6 +69,8 @@ func runInfoCmd(cmd string, args []string) (int, bool) {
 			return fail("no editor found — set $EDITOR"), true
 		}
 		return runExt(append(core.ShellSplit(ed), core.ConfFile)...), true
+	case "debloat":
+		return cliDebloat(args[1:]), true
 	}
 	return 0, false
 }

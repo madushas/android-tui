@@ -71,7 +71,11 @@ func (p *propsTab) View(m *Model, w, h int, focused bool) []string {
 		}
 		return s
 	}
-	return p.viewRows(m, w, h, focused)
+	out := p.viewRows(m, w, h, focused)
+	if len(p.rows) == 0 {
+		out = append(out, emptyState("▢", "no properties match", "Esc clears the filter · r reloads")...)
+	}
+	return out
 }
 
 func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
@@ -91,7 +95,7 @@ func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		p.Reload()
 	case "s":
 		dir := core.Cfg.ShotDir
-		core.MkdirP(dir)
+		core.MkdirPrivate(dir)
 		f := filepath.Join(dir, fmt.Sprintf("props-%s-%s.txt", core.SafeName(m.tgt().name()), time.Now().Format("20060102-150405")))
 		var sb strings.Builder
 		for _, x := range p.items {

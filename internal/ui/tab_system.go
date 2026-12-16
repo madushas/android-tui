@@ -108,7 +108,7 @@ func (s *systemTab) buildRows(m *Model) []row {
 		}
 	}
 	if len(rows) == 0 {
-		rows = []row{hdrRow("no matches")}
+		rows = []row{hdrRow("no matches — Esc clears filter")}
 	}
 	return rows
 }

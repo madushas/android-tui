@@ -84,7 +84,7 @@ func pkgOf(name string) string {
 	if i := strings.Index(name, ":"); i > 0 {
 		name = name[:i]
 	}
-	if strings.Contains(name, ".") && !strings.HasPrefix(name, "/") && !strings.Contains(name, " ") {
+	if strings.Contains(name, ".") && !strings.HasPrefix(name, "/") && !strings.Contains(name, " ") && core.IsPackageName(name) {
 		return name
 	}
 	return ""
@@ -145,9 +145,13 @@ func (p *procsTab) View(m *Model, w, h int, focused bool) []string {
 		if p.loading {
 			s += sDim.Render("  " + spinner(m.frame))
 		}
-		return s
+		return s + filterChip(p.flt)
 	}
-	return p.viewRows(m, w, h, focused)
+	out := p.viewRows(m, w, h, focused)
+	if len(p.rows) == 0 && !p.loading {
+		out = append(out, emptyState("▢", "no processes", "r reload · / clear filter")...)
+	}
+	return out
 }
 
 func (p *procsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {

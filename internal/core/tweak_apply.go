@@ -53,7 +53,9 @@ func ApplyOp(p *Profile, group, title string, o Op, val string, unset bool) JEnt
 			}
 		}
 	}
-	appendJournal(e)
+	if err := appendJournal(e); err != nil {
+		e.Err = "change applied, but could not record it for undo: " + err.Error()
+	}
 	return e
 }
 
@@ -62,7 +64,7 @@ func RevertEntry(e JEntry) (bool, string) {
 	if e.Irrev {
 		return false, "one-shot action — nothing to revert"
 	}
-	o := e.Op
+	o := e.Op.resolved(e.Serial)
 	var r Res
 	switch {
 	case o.Kind == "shell":
@@ -75,7 +77,19 @@ func RevertEntry(e JEntry) (bool, string) {
 	if !r.OK() {
 		return false, r.Why()
 	}
-	markReverted(map[int64]bool{e.ID: true})
+	if o.Readable() && o.Kind != "shell" && o.Kind != "cleanup" {
+		nv, nex, _ := o.Read(e.Serial)
+		if e.PrevExists {
+			if !nex || nv != e.Prev {
+				return false, "revert command succeeded but the previous value did not stick"
+			}
+		} else if nex {
+			return false, "revert command succeeded but the key is still present"
+		}
+	}
+	if err := markReverted(map[int64]bool{e.ID: true}); err != nil {
+		return false, "reverted on device, but could not update the journal: " + err.Error()
+	}
 	return true, "reverted " + e.Describe()
 }
 
@@ -150,10 +164,11 @@ func ApplyTweak(p *Profile, t Tweak, mode string) []JEntry {
 		case "on":
 			val = o.On
 		default:
-			val = mode
-		}
-		if len(t.Presets) > 0 {
-			val = sub(o.On, mode)
+			if len(t.Presets) > 0 {
+				val = sub(o.On, mode)
+			} else {
+				val = mode
+			}
 		}
 		val = sub(val, mode)
 		out = append(out, ApplyOp(p, group, t.Title, o, val, unset))

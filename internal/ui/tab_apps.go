@@ -221,9 +221,7 @@ func (a *appsTab) View(m *Model, w, h int, focused bool) []string {
 	vis := a.visible()
 	a.head = func(m *Model) string {
 		s := sDim.Render("scope ") + sAccB.Render(scopes[a.scope]) + sDim.Render(fmt.Sprintf("  sort %s  %d/%d", sorts[a.sort], len(vis), len(a.items)))
-		if a.flt != "" {
-			s += sWarn.Render("   filter: " + a.flt)
-		}
+		s += filterChip(a.flt)
 		if a.loading {
 			s += sDim.Render("   " + spinner(m.frame) + " loading")
 		}

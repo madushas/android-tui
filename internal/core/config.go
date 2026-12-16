@@ -128,7 +128,9 @@ func MigrateLegacy() {
 	MkdirPrivate(ConfDir)
 	for _, e := range ents {
 		if !e.IsDir() {
-			_ = CopyFile(filepath.Join(old, e.Name()), filepath.Join(ConfDir, e.Name()))
+			if b, err := os.ReadFile(filepath.Join(old, e.Name())); err == nil {
+				_ = WritePrivate(filepath.Join(ConfDir, e.Name()), b)
+			}
 		}
 	}
 	if b, err := os.ReadFile(filepath.Join(filepath.Dir(CacheDir), "emu", "shell_history")); err == nil {

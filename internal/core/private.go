@@ -17,9 +17,7 @@ const (
 // 0600 from the start, so the content is never readable by others even for an instant.
 func WritePrivate(path string, data []byte) error {
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, privDirMode); err != nil {
-		return err
-	}
+	MkdirPrivate(dir)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, privFileMode); err != nil {
 		return err
@@ -44,7 +42,9 @@ func MkdirPrivate(p string) {
 // hardenStateDirs tightens the directories android-tui owns. Called from LoadConfig, so an upgrade fixes directories
 // created by older versions. Missing directories are left alone (they are created privately when first needed).
 func hardenStateDirs() {
-	for _, d := range []string{DataDir, ConfDir, CacheDir} {
+	dirs := []string{DataDir, ConfDir, CacheDir,
+		filepath.Join(DataDir, "snapshots"), filepath.Join(DataDir, "debloat")}
+	for _, d := range dirs {
 		if st, err := os.Stat(d); err == nil && st.IsDir() && st.Mode().Perm() != privDirMode {
 			_ = os.Chmod(d, privDirMode)
 		}

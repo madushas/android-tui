@@ -40,7 +40,7 @@ const helpText = `android-tui %s — Android device & emulator suite
  LOGCAT      v d i w e min level · / regex filter · p pause · c clear · a one app · s save · r restart · G follow · Enter full line
  SHELL       runs adb shell <cmd> · ↑/↓ history · Ctrl-T real shell · Ctrl-L clear · Ctrl-N/B change tab (in this mode) · Esc back
  ROOT AVD     power users: palette › "Root AVD with rootAVD…" (needs your own copy of the third-party rootAVD script: set ROOTAVD in the config)
- OPTIMIZE    TWEAKS Enter apply/preview · Space mark · A apply marked · DEBLOAT d disable (snapshot first) · e restore · JOURNAL Enter revert · R revert all
+ OPTIMIZE    TWEAKS Enter apply/preview · Space mark · A apply marked · DEBLOAT d disable (snapshot first) · e restore · c community lists · JOURNAL Enter revert · R revert all
              PROCS o sort · x kill -9 · S force-stop · d disable app · b bucket · w un-whitelist doze · c cancel jobs · l logcat
              every change is journalled with the value it replaced, and an 'auto' settings snapshot is taken before the first change
  CONTROL     dark mode, Wi-Fi, airplane, proxy, density/size, animations, battery, GPS, SMS, calls, developer options

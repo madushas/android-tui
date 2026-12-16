@@ -56,7 +56,11 @@ func fit(s string, w int) string {
 		return ""
 	}
 	if sw(s) > w {
-		s = ansi.Truncate(s, w, "") + "\x1b[0m"
+		ell := "…"
+		if w <= 1 {
+			ell = ""
+		}
+		s = ansi.Truncate(s, w, ell) + "\x1b[0m"
 	}
 	if p := w - sw(s); p > 0 {
 		s += strings.Repeat(" ", p)

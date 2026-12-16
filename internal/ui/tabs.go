@@ -68,10 +68,14 @@ func offline(m *Model, w, h int) ([]string, bool) {
 		return nil, false
 	}
 	out := []string{""}
+	bad := !m.haveAdb || t.state() == "unauthorized" || t.state() == "offline"
 	for i, l := range offlineHelp(t, m.haveAdb) {
 		st := sDim
 		if i == 0 {
 			st = sBold
+			if bad {
+				st = sWarnB
+			}
 		}
 		out = append(out, "  "+st.Render(clipS(l, max(10, w-4))))
 	}
@@ -251,7 +255,8 @@ func (r *rowsTab) viewRows(m *Model, w, h int, focused bool) []string {
 		rw := r.rows[k]
 		switch {
 		case rw.hdr:
-			out = append(out, sDim.Render(" ─ "+rw.text+" "+strings.Repeat("─", max(0, w-sw(rw.text)-5))))
+			txt := clipS(rw.text, max(4, w-6))
+			out = append(out, sDim.Render(" ─ "+txt+" "+strings.Repeat("─", max(0, w-sw(txt)-5))))
 		case k == r.sel && focused:
 			out = append(out, sSel.Render(fit("  "+rw.text, w)))
 		case k == r.sel:
@@ -276,6 +281,19 @@ func (r *rowsTab) match(s string) bool {
 }
 
 // ───────────── Model helpers used by tabs ─────────────
+
+// filterChip renders the active filter in a consistent place across tabs.
+func filterChip(flt string) string {
+	if flt == "" {
+		return ""
+	}
+	return sWarn.Render("   filter: " + flt)
+}
+
+// emptyState is the shared “nothing here” block with a next-step hint.
+func emptyState(icon, title, hint string) []string {
+	return []string{"", "  " + sDim.Render(icon+" "+title), "  " + sDim.Render("  "+hint)}
+}
 
 func (m *Model) ask(title, def string, ok func(m *Model, v string) tea.Cmd) {
 	m.push(&inputModal{title: title, ed: newEdit(def), ok: ok, ci: -1})

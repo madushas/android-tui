@@ -35,6 +35,11 @@ restore the original: palette › *Root AVD with rootAVD…* / *Restore stock ra
 Never commit device dumps, serials, IP/MAC addresses, logs, screenshots or personal notes: use reserved example values
 (`192.0.2.x`, `TEST-DEVICE-001`) in fixtures and keep real captures in the git-ignored `.local/` directory.
 `make hooks` runs the checks before every commit. Domain terms: [CONTEXT.md](CONTEXT.md). Design decisions: [docs/adr](docs/adr). Release routine: [docs/RELEASING.md](docs/RELEASING.md).
+Community debloat lists (UAD-NG and Muntashir Android Debloat List) can be downloaded directly inside the TUI:
+open **Debloat** and press `c` (or use the action palette → “Download community debloat list…”). You can also
+import local JSON files/folders with `android-tui debloat import <file-or-dir> [pack]` or download from the CLI
+with `android-tui debloat download [uad|muntashir|all]`. Lists are stored only in your user config, are never
+redistributed with android-tui, and unsafe entries are skipped.
 `make privacy-check` enforces this and runs in CI. Source files stay under 600 lines and functions under 100 (`make size-check`):
 split by responsibility instead of growing a file.
 

@@ -60,6 +60,7 @@ type imagesTab struct {
 	offOpen  bool
 	open     map[string]bool
 	remote   map[string][]core.Remote
+	lw       int
 }
 
 func newImages() Tab {
@@ -102,12 +103,17 @@ func (i *imagesTab) buildRows(m *Model) []row {
 		return []row{hdrRow("Android SDK not found — set SDK_ROOT in ~/.config/android-tui/config")}
 	}
 	rows := []row{hdrRow(fmt.Sprintf("Installed system images (%d)", len(i.inst)))}
+	apiW, tagW := 17, 28
+	if i.lw > 0 {
+		tagW = max(12, min(28, i.lw-50))
+		apiW = max(12, min(17, tagW*2/3))
+	}
 	for _, im := range i.inst {
 		used := ""
 		if len(im.Used) > 0 {
 			used = "used by " + strings.Join(im.Used, ", ")
 		}
-		a, tg, ab, sz := padR(core.APILabel(im.API), 17), padR(core.TagLabel(im.Tag), 28), padR(im.ABI, 10), padL(human(float64(im.Size)), 7)
+		a, tg, ab, sz := padR(clipS(core.APILabel(im.API), apiW), apiW), padR(clipS(core.TagLabel(im.Tag), tagW), tagW), padR(im.ABI, 10), padL(human(float64(im.Size)), 7)
 		plain := a + " " + tg + " " + ab + " " + sz + "  " + used
 		if !i.match(plain) {
 			continue
@@ -159,15 +165,13 @@ func (i *imagesTab) Hints() []hint {
 }
 
 func (i *imagesTab) View(m *Model, w, h int, focused bool) []string {
+	i.lw = w
 	i.head = func(m *Model) string {
 		s := sDim.Render("SDK ") + sAccB.Render(orStr(core.SDK, "not found"))
 		if i.loading {
 			s += sDim.Render("  " + spinner(m.frame) + " scanning")
 		}
-		if i.flt != "" {
-			s += sWarn.Render("   filter: " + i.flt)
-		}
-		return s
+		return s + filterChip(i.flt)
 	}
 	return i.viewRows(m, w, h, focused)
 }

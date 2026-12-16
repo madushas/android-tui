@@ -44,6 +44,8 @@ Usage: android-tui [-y] [command] [args]
   journal <dev>               every change made, with the value it replaced
   uidump <dev> [--md|--json|--full] [-o file]  current screen's view hierarchy as text
   snapshot <dev> [label]      save settings+device_config        diff <dev> [snapshot.json]  compare with now
+  debloat import <file|dir> [pack]  import a community debloat list (UAD-NG / Muntashir JSON) into user packs
+  debloat download [uad|muntashir|all]  download community lists on demand into user packs
 
   install <dev> <apk|dir> [flags]   uninstall <dev> <pkg>   shot <dev> [file|-o file|--stdout]
   props <dev> [filter]        pkgs <dev> [filter]       push|pull <dev> <src> <dst>

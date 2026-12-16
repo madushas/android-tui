@@ -344,7 +344,7 @@ func TestJournalLock(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < 20; i++ {
 		wg.Add(1)
-		go func(i int) { defer wg.Done(); appendJournal(JEntry{ID: int64(i + 1), Serial: "S", Title: "t"}) }(i)
+		go func(i int) { defer wg.Done(); _ = appendJournal(JEntry{ID: int64(i + 1), Serial: "S", Title: "t"}) }(i)
 	}
 	wg.Wait()
 	if n := len(LoadJournal()); n != 20 {
@@ -360,7 +360,7 @@ func TestJournalLock(t *testing.T) {
 	}
 	done := make(chan time.Duration, 1)
 	start := time.Now()
-	go func() { appendJournal(JEntry{ID: 99, Serial: "S"}); done <- time.Since(start) }()
+	go func() { _ = appendJournal(JEntry{ID: 99, Serial: "S"}); done <- time.Since(start) }()
 	time.Sleep(150 * time.Millisecond)
 	select {
 	case <-done:
@@ -379,7 +379,7 @@ func TestJournalLock(t *testing.T) {
 	old30 := time.Now().Add(-30 * time.Second)
 	_ = os.Chtimes(lock, old30, old30)
 	t0 := time.Now()
-	appendJournal(JEntry{ID: 100, Serial: "S"})
+	_ = appendJournal(JEntry{ID: 100, Serial: "S"})
 	if time.Since(t0) > 2*time.Second {
 		t.Fatal("stale lock not taken over")
 	}
@@ -395,7 +395,7 @@ func TestLastGroupUndo(t *testing.T) {
 	tw := findTweak(t, "anim.scale")
 	ApplyTweak(p, tw, "0.5")                                                                                            // group A (3 ops)
 	ApplyOp(p, "g-single", "Auto-rotate", Op{Kind: "setting", NS: "system", Key: "accelerometer_rotation"}, "1", false) // group B
-	appendJournal(JEntry{ID: newID(), Serial: "OTHER", Group: "zzz", Title: "other device"})
+	_ = appendJournal(JEntry{ID: newID(), Serial: "OTHER", Group: "zzz", Title: "other device"})
 
 	last := LastGroup(p.Serial)
 	if len(last) != 1 || last[0].Title != "Auto-rotate" {

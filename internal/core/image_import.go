@@ -35,13 +35,12 @@ func ImportZip(zpath string, emit Emit, meta *ImgMeta, overwrite bool) (bool, st
 	if api == "" || tag == "" || abi == "" {
 		return false, fmt.Sprintf("can't tell API/tag/ABI from the zip (found: api=%s tag=%s abi=%s)", orQ(api), orQ(tag), orQ(abi)), ""
 	}
-	safe := regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
-	if !safe.MatchString(tag) || !safe.MatchString(api) || !safe.MatchString(abi) {
-		return false, "unsafe characters in API/tag/ABI", ""
+	rel, err := safeImageRel(api, tag, abi)
+	if err != nil {
+		return false, err.Error(), ""
 	}
 	warnIfForeignABI(abi, emit)
-	dest := filepath.Join(SDK, "system-images", "android-"+api, tag, abi)
-	rel := filepath.ToSlash(filepath.Join("system-images", "android-"+api, tag, abi))
+	dest := filepath.Join(SDK, filepath.FromSlash(rel))
 	members, need := zipMembers(zr, prefix)
 	if ents, err := os.ReadDir(dest); err == nil && len(ents) > 0 && !overwrite {
 		return false, rel + " already exists", rel
@@ -170,6 +169,19 @@ func finishImageDir(dest, api, tag, abi string, emit Emit) {
 	}
 }
 
+// imageRE is the safe shape of an API/tag/ABI path component.
+var imageRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
+// safeImageRel builds the SDK-relative directory for an image and rejects path tricks in metadata.
+func safeImageRel(api, tag, abi string) (string, error) {
+	for _, s := range []string{api, tag, abi} {
+		if !imageRE.MatchString(s) || strings.Contains(s, "..") {
+			return "", fmt.Errorf("unsafe characters in API/tag/ABI")
+		}
+	}
+	return filepath.ToSlash(filepath.Join("system-images", "android-"+api, tag, abi)), nil
+}
+
 // ImportDir copies an extracted image folder (the <abi> directory) into the SDK.
 func ImportDir(src string, emit Emit, meta *ImgMeta) (bool, string, string) {
 	sp := filepath.Join(src, "source.properties")
@@ -190,8 +202,11 @@ func ImportDir(src string, emit Emit, meta *ImgMeta) (bool, string, string) {
 	if api == "" || tag == "" {
 		return false, "can't tell API/tag/ABI from the folder", ""
 	}
-	rel := filepath.ToSlash(filepath.Join("system-images", "android-"+api, tag, abi))
-	dest := filepath.Join(SDK, rel)
+	rel, err := safeImageRel(api, tag, abi)
+	if err != nil {
+		return false, err.Error(), ""
+	}
+	dest := filepath.Join(SDK, filepath.FromSlash(rel))
 	emit(fmt.Sprintf("copying %s → %s", root, dest), false)
 	if r := Run([]string{"cp", "-a", root + "/.", dest}, Opt{Timeout: time.Hour}); !r.OK() {
 		if err := os.MkdirAll(dest, 0o755); err != nil {

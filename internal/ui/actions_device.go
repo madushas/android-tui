@@ -136,7 +136,7 @@ func (m *Model) installURL() tea.Cmd {
 			name += ".apk"
 		}
 		dest := filepath.Join(core.CacheDir, "dl", name)
-		core.MkdirP(filepath.Dir(dest))
+		core.MkdirPrivate(filepath.Dir(dest))
 		m.push(newWork("Download — "+name, true, func(emit core.Emit, c func() bool) any {
 			if _, err := core.Download(u, dest, emit, c); err != nil {
 				emit("✗ "+err.Error(), false)
@@ -200,7 +200,7 @@ func (m *Model) screenshot(mode string) tea.Cmd {
 	}
 	s, name := t.serial(), t.name()
 	return m.act("screenshot", func() (bool, string) {
-		core.MkdirP(core.Cfg.ShotDir)
+		core.MkdirPrivate(core.Cfg.ShotDir)
 		f := filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("%s-%s.png", core.SafeName(name), time.Now().Format("20060102-150405")))
 		b, err := core.Binary([]string{"adb", "-s", s, "exec-out", "screencap", "-p"}, 30*time.Second)
 		if err != nil || len(b) < 100 {
@@ -226,7 +226,8 @@ func (m *Model) record(extra ...string) tea.Cmd {
 		rec := m.rec
 		m.rec = nil
 		return m.act("stop recording", func() (bool, string) {
-			core.Sh(rec.serial, "kill -2 $(pidof screenrecord)", core.Opt{Timeout: 10 * time.Second})
+			stopScript := fmt.Sprintf("for p in $(pidof screenrecord); do tr '\\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q -F %s && kill -2 $p; done", core.Quote(rec.remote))
+			core.Sh(rec.serial, stopScript, core.Opt{Timeout: 10 * time.Second})
 			done := make(chan struct{})
 			go func() { _, _ = rec.proc.Wait(); close(done) }()
 			select {
@@ -235,11 +236,14 @@ func (m *Model) record(extra ...string) tea.Cmd {
 				_ = rec.proc.Kill()
 			}
 			time.Sleep(time.Second)
-			core.MkdirP(core.Cfg.ShotDir)
+			core.MkdirPrivate(core.Cfg.ShotDir)
 			dest := filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("%s-%s.mp4", core.SafeName(rec.name), time.Now().Format("20060102-150405")))
 			r := core.Adb(rec.serial, core.Opt{Timeout: 300 * time.Second}, "pull", rec.remote, dest)
 			core.Sh(rec.serial, "rm -f "+core.Quote(rec.remote), core.Opt{Quiet: true})
 			if r.OK() {
+				if err := os.Chmod(dest, 0o600); err != nil {
+					return false, "saved " + dest + " but could not make it private: " + err.Error()
+				}
 				return true, "saved " + dest
 			}
 			return false, "pull failed: " + r.Why()

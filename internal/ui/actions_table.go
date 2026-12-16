@@ -279,6 +279,12 @@ func (m *Model) hostActions() []action {
 			return m.ext(false, append(core.ShellSplit(orStr(core.PickEditor(), "nano")), core.ConfFile)...)
 		}),
 		actA("Host", "Refresh now", "F5", "any", func(m *Model) tea.Cmd { m.tab().Reload(); return m.refreshNow() }),
+		actA("Optimize", "Download community debloat list…", "", "any", func(m *Model) tea.Cmd {
+			if d, ok := m.tabs["debloat"].(*debloatTab); ok {
+				return d.communityMenu(m)
+			}
+			return nil
+		}),
 	}
 }
 
