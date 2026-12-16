@@ -68,7 +68,7 @@ func (j *journalTab) buildRows(m *Model) []row {
 }
 
 func (j *journalTab) Hints() []hint {
-	return []hint{{"⏎", "revert this"}, {"R", "REVERT ALL"}, {"a", "all devices"}, {"x", "export"}, {"/", "filter"}}
+	return []hint{{"⏎", "revert this"}, {"R", "REVERT ALL"}, {"a", "all devices"}, {"x", "export"}, {"r", "reload"}, {"/", "filter"}}
 }
 
 func (j *journalTab) Footer() string { return fmt.Sprintf("%d entries", len(j.rows)) }
@@ -103,6 +103,8 @@ func (j *journalTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 	switch s {
 	case "a":
 		j.all = !j.all
+	case "r":
+		j.t = time.Time{}
 	case "/":
 		j.askFilter(m)
 	case "x":

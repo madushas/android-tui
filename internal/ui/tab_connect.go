@@ -99,7 +99,7 @@ func (c *connectTab) buildRows(m *Model) []row {
 }
 
 func (c *connectTab) Hints() []hint {
-	return []hint{{"⏎", "open / connect"}, {"a", "save new"}, {"d", "disconnect/remove"}, {"s", "save device"}, {"r", "refresh"}}
+	return []hint{{"⏎", "open / connect"}, {"a", "add saved"}, {"d", "disconnect/remove"}, {"s", "save device"}, {"r", "refresh"}}
 }
 
 func (c *connectTab) View(m *Model, w, h int, focused bool) []string {

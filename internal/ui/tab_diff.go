@@ -57,7 +57,7 @@ func (d *diffTab) buildRows(m *Model) []row {
 }
 
 func (d *diffTab) Hints() []hint {
-	return []hint{{"⏎", "diff vs now"}, {"Space", "mark as before"}, {"x", "delete snapshot"}, {"r", "reload"}}
+	return []hint{{"⏎", "diff vs now"}, {"Space", "mark as before"}, {"d", "delete snapshot"}, {"r", "reload"}}
 }
 
 func (d *diffTab) View(m *Model, w, h int, focused bool) []string {
@@ -159,7 +159,7 @@ func (d *diffTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 				d.mark = dr.snap
 			}
 		}
-	case "x":
+	case "d":
 		if dr.snap != nil {
 			f := dr.snap.File
 			m.confirm("Delete this settings snapshot file?\n"+f, true, func(m *Model) tea.Cmd { _ = os.Remove(f); d.loadT = time.Time{}; return nil })

@@ -128,7 +128,7 @@ func (p *procsTab) buildRows(m *Model) []row {
 }
 
 func (p *procsTab) Hints() []hint {
-	return []hint{{"o", "sort"}, {"k", "kill -9"}, {"f", "force-stop"}, {"d", "disable app"}, {"b", "bucket"}, {"w", "un-whitelist doze"}, {"j", "cancel jobs"}, {"l", "logcat"}, {"/", "filter"}}
+	return []hint{{"o", "sort"}, {"x", "kill -9"}, {"S", "force-stop"}, {"d", "disable app"}, {"b", "bucket"}, {"w", "un-whitelist doze"}, {"c", "cancel jobs"}, {"l", "logcat"}, {"r", "reload"}, {"/", "filter"}}
 }
 
 func (p *procsTab) Footer() string { return fmt.Sprintf("%d processes", len(p.procs)) }
@@ -181,11 +181,11 @@ func (p *procsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		return pkg != ""
 	}
 	switch s {
-	case "k":
+	case "x":
 		m.confirm(fmt.Sprintf("kill -9 %d (%s)?", x.PID, x.Name), true, func(m *Model) tea.Cmd {
 			return m.adbDo("kill", fmt.Sprintf("kill -9 %d", x.PID), func(m *Model) tea.Cmd { p.last = time.Time{}; return nil })
 		})
-	case "f":
+	case "S":
 		if needPkg() {
 			return true, m.adbDo("force-stop "+pkg, "am force-stop "+core.Quote(pkg), func(m *Model) tea.Cmd { p.last = time.Time{}; return nil })
 		}
@@ -206,7 +206,7 @@ func (p *procsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		if needPkg() {
 			return true, m.apply("Doze whitelist −"+pkg, core.Op{Kind: "doze", Pkg: pkg}, "none", false, nil)
 		}
-	case "j":
+	case "c":
 		if needPkg() {
 			return true, m.job("cancel jobs", false, func() cont {
 				res := core.Sh(ser, "cmd jobscheduler cancel "+core.Quote(pkg), core.Opt{Timeout: 20 * time.Second})

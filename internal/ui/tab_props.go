@@ -54,7 +54,7 @@ func (p *propsTab) buildRows(m *Model) []row {
 }
 
 func (p *propsTab) Hints() []hint {
-	return []hint{{"/", "filter"}, {"⏎", "view"}, {"y", "copy value"}, {"c", "copy key=value"}, {"e", "setprop"}, {"s", "save all"}, {"r", "reload"}}
+	return []hint{{"/", "filter"}, {"⏎", "view"}, {"y", "copy value"}, {"Y", "copy key=value"}, {"e", "setprop"}, {"s", "save all"}, {"r", "reload"}}
 }
 func (p *propsTab) Footer() string {
 	return fmt.Sprintf("%d of %d", min(p.sel+1, len(p.rows)), len(p.rows))
@@ -107,7 +107,7 @@ func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		if kv != nil {
 			m.say(map[bool]string{true: "copied value", false: "no clipboard tool found"}[core.CopyText(kv.V)])
 		}
-	case "c":
+	case "Y":
 		if kv != nil {
 			m.say(map[bool]string{true: "copied", false: "no clipboard tool found"}[core.CopyText(kv.K+"="+kv.V)])
 		}

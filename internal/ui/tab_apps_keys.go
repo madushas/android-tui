@@ -117,7 +117,7 @@ func (a *appsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		a.sort = (a.sort + 1) % len(sorts)
 	case "r":
 		a.Reload()
-	case "i":
+	case "I":
 		return true, m.installAPK("")
 	case "U":
 		return true, m.installURL()

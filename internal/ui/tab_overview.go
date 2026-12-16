@@ -27,7 +27,7 @@ func newOverview() Tab {
 }
 
 func (o *overviewTab) Hints() []hint {
-	return []hint{{"s", "start"}, {"S", "screenshot"}, {"I", "install apk"}, {"t", "shell"}, {"b/o/j/z", "next steps"}, {"↑↓", "scroll"}, {":", "actions"}}
+	return []hint{{"s", "start"}, {"S", "screenshot"}, {"I", "install apk"}, {"t", "shell"}, {"b/o/J/z", "next steps"}, {"↑↓", "scroll"}, {":", "actions"}}
 }
 
 func (o *overviewTab) facts(name string) map[string]string {
@@ -71,7 +71,7 @@ func (o *overviewTab) steps(m *Model, pr *core.Profile, st *core.DevStats) []das
 	var ss []dashStep
 	rev := o.revertible(pr.Serial)
 	if n := o.jBad[pr.Serial]; n > 0 {
-		ss = append(ss, dashStep{"j", fmt.Sprintf("%d change(s) didn't stick — a Google flag sync or the OEM may revert them; review in Journal", n), true})
+		ss = append(ss, dashStep{"J", fmt.Sprintf("%d change(s) didn't stick — a Google flag sync or the OEM may revert them; review in Journal", n), true})
 	}
 	if st != nil && st.DFTotal > 0 {
 		if p := 100 * float64(st.DFUsed) / float64(st.DFTotal); p >= 90 {
@@ -117,18 +117,19 @@ func (o *overviewTab) steps(m *Model, pr *core.Profile, st *core.DevStats) []das
 	if rev == 0 {
 		ss = append(ss, dashStep{"o", "No optimisations applied yet — Tweaks lists what fits this device (all revertible)", false})
 	} else {
-		ss = append(ss, dashStep{"j", fmt.Sprintf("%d revertible change(s) — Ctrl-Z undoes the last one", rev), false})
+		ss = append(ss, dashStep{"J", fmt.Sprintf("%d revertible change(s) — Ctrl-Z undoes the last one", rev), false})
 	}
 	return ss
 }
 
 // Key: dashboard shortcuts for the suggestions above.
 func (o *overviewTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
-	switch k.String() {
-	case "up":
+	s := k.String()
+	switch s {
+	case "up", "k":
 		o.scroll = max(0, o.scroll-1)
 		return true, nil
-	case "down":
+	case "down", "j":
 		o.scroll++
 		return true, nil
 	case "pgup", "ctrl+u":
@@ -137,22 +138,43 @@ func (o *overviewTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 	case "pgdown", "ctrl+d":
 		o.scroll += max(1, o.page)
 		return true, nil
-	case "home":
+	case "home", "g":
 		o.scroll = 0
 		return true, nil
-	case "end":
+	case "end", "G":
 		o.scroll = 1 << 20 // View clamps to the last line
 		return true, nil
 	}
-	if !m.tgt().online() {
+	t := m.tgt()
+	switch s {
+	case "s":
+		if t.isEmu() {
+			if t.emu.State == "stopped" {
+				return true, m.startEmu(t.emu.Name, "warm")
+			}
+			m.say(t.emu.Name + " is already " + t.emu.State)
+			return true, nil
+		}
+		return false, nil
+	case "S":
+		return true, m.screenshot("save")
+	case "I":
+		return true, m.installAPK("")
+	case "t":
+		if t.online() {
+			return true, m.ext(false, "adb", "-s", t.serial(), "shell")
+		}
 		return false, nil
 	}
-	switch k.String() {
+	if !t.online() {
+		return false, nil
+	}
+	switch s {
 	case "b":
 		m.gotoTab("debloat")
 	case "o":
 		m.gotoTab("tweaks")
-	case "j":
+	case "J":
 		m.gotoTab("journal")
 	case "z":
 		return true, m.startShizuku()

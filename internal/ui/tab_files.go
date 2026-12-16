@@ -99,7 +99,7 @@ func (f *filesTab) ent() *core.FileEnt {
 func (f *filesTab) rp(e *core.FileEnt) string { return strings.TrimRight(f.cwd, "/") + "/" + e.Name }
 
 func (f *filesTab) Hints() []hint {
-	return []hint{{"⏎/l", "open"}, {"h", "up"}, {"P", "pull"}, {"u", "push"}, {"v", "view"}, {"m", "mkdir"}, {"D", "delete"}, {"R", "rename"}, {"y", "copy path"}, {"g", "goto"}, {"/", "filter"}}
+	return []hint{{"⏎/l", "open"}, {"h", "up"}, {"P", "pull"}, {"u", "push"}, {"v", "view"}, {"n", "new folder"}, {"d", "delete"}, {"R", "rename"}, {"y", "copy path"}, {"c", "go to path"}, {"/", "filter"}}
 }
 
 func (f *filesTab) Footer() string {
@@ -151,7 +151,7 @@ func (f *filesTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		f.askFilter(m)
 	case "~":
 		return true, f.go_(m, "/sdcard")
-	case "g":
+	case "c":
 		m.ask("Go to path", f.cwd, func(m *Model, v string) tea.Cmd {
 			if v != "" {
 				return f.go_(m, v)
@@ -164,7 +164,7 @@ func (f *filesTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		if e != nil {
 			m.say(map[bool]string{true: "copied path", false: "no clipboard tool found"}[core.CopyText(f.rp(e))])
 		}
-	case "P", "d":
+	case "P":
 		if e != nil {
 			core.MkdirP(core.Cfg.PullDir)
 			m.push(newTask("Pull — "+e.Name, [][]string{{"adb", "-s", serial, "pull", f.rp(e), core.Cfg.PullDir + "/"}}, func(m *Model, rc int, _ []string) tea.Cmd {
@@ -172,7 +172,7 @@ func (f *filesTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 				return nil
 			}))
 		}
-	case "u", "p":
+	case "u":
 		m.askPath("Push local file or folder to "+f.cwd, "", "", func(m *Model, v string) tea.Cmd {
 			src := core.NormPath(v)
 			if _, err := os.Stat(src); err != nil {
@@ -184,14 +184,14 @@ func (f *filesTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 			}))
 			return nil
 		})
-	case "m":
+	case "n":
 		m.ask("New folder name", "", func(m *Model, v string) tea.Cmd {
 			if v == "" {
 				return nil
 			}
 			return m.adbDo("mkdir", "mkdir -p "+core.Quote(strings.TrimRight(f.cwd, "/")+"/"+v), func(m *Model) tea.Cmd { return f.go_(m, f.cwd) })
 		})
-	case "D":
+	case "d":
 		if e != nil {
 			m.confirm("Delete "+f.rp(e)+map[bool]string{true: " (recursively)"}[e.Dir]+"?", true, func(m *Model) tea.Cmd {
 				return m.adbDo("delete", "rm -rf "+core.Quote(f.rp(e)), func(m *Model) tea.Cmd { return f.go_(m, f.cwd) })

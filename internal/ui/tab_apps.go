@@ -196,7 +196,7 @@ func (a *appsTab) Hints() []hint {
 		return []hint{{"⏎", "restore"}, {"Space", "mark"}, {"f", "scope"}, {"/", "filter"}}
 	}
 	return []hint{{"⏎", "launch"}, {"Space", "mark"}, {"S", "stop"}, {"C", "clear"}, {"u", "uninstall"}, {"d/e", "disable/enable"}, {"p", "perms"}, {"m", "more"},
-		{"P", "pull"}, {"i/U", "install file/url"}, {"f", "scope"}, {"s", "sort"}, {"/", "filter"}}
+		{"P", "pull"}, {"I", "install APK"}, {"U", "install from URL"}, {"f", "scope"}, {"s", "sort"}, {"/", "filter"}}
 }
 
 func (a *appsTab) Footer() string {

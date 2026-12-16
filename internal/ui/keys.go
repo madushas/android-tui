@@ -16,7 +16,8 @@ const helpText = `android-tui %s — Android device & emulator suite
              The main panel follows what you selected: pick an emulator and you get AVD + Images tabs,
              pick an adb connection and you get the Connect tab. Both share Overview/Apps/Files/…/System.
  PANELS      Tab / Shift-Tab cycle · 1 emulators · 2 connections · 3 AVD snapshots · →/l into the main panel · Z zoom main panel · Esc back
-             { } switch mode · [ ] switch tab inside the mode · L cycle command log (normal/large/hidden) · F5 refresh
+             { } switch mode · [ ] switch tab inside the mode · L cycle command log (normal/large/hidden) · F5 / Ctrl-R refresh
+ LISTS       j/k or ↑/↓ move · PgUp/PgDn page · g/G or Home/End top/bottom · / filter · r reload · Enter activate · Esc back
  MOUSE       click select · double-click = Enter · right-click, . or Ctrl-O = context menu on any list or tab · wheel scrolls · click modes/tabs
  MODES       Device [Overview Apps Files Screen Shell] · Optimize [Tweaks Debloat Procs Control Journal] · Inspect [Logcat Props System Diff Tools]
              plus Emulator [AVD Images] for an emulator, or Connect for adb connections. { } remembers the last tab used in each mode.
@@ -33,13 +34,14 @@ const helpText = `android-tui %s — Android device & emulator suite
  AVD         hardware, system image, launch flags — Enter edits a field inline
  APPS        package manager: Space marks (a = all) → batch launch/stop/clear/uninstall/disable/enable/pull · p permission toggles
              m more (standby bucket, doze, appops, compile…) · f scope user/system/enabled/disabled/removed/all · s sort · x export
-             i install APK · U install from URL · Enter on a 'removed' system app restores it · l logcat for the app · / filter
- FILES       Enter/l open · h up · P pull · u push (Tab completes) · v view · m mkdir · D delete · R rename · g goto · y copy path
- PROPS       / filter · y copy value · c copy key=value · e setprop · s save all
- LOGCAT      v d i w e min level · / regex filter · p pause · c clear · a one app · s save · G follow · Enter full line
+             I install APK · U install from URL · Enter on a 'removed' system app restores it · l logcat for the app · / filter
+ FILES       Enter/l open · h up · P pull · u push (Tab completes) · v view · n new folder · d delete · R rename · c go to path · y copy path
+ PROPS       / filter · y copy value · Y copy key=value · e setprop · s save all
+ LOGCAT      v d i w e min level · / regex filter · p pause · c clear · a one app · s save · r restart · G follow · Enter full line
  SHELL       runs adb shell <cmd> · ↑/↓ history · Ctrl-T real shell · Ctrl-L clear · Ctrl-N/B change tab (in this mode) · Esc back
  ROOT AVD     power users: palette › "Root AVD with rootAVD…" (needs your own copy of the third-party rootAVD script: set ROOTAVD in the config)
  OPTIMIZE    TWEAKS Enter apply/preview · Space mark · A apply marked · DEBLOAT d disable (snapshot first) · e restore · JOURNAL Enter revert · R revert all
+             PROCS o sort · x kill -9 · S force-stop · d disable app · b bucket · w un-whitelist doze · c cancel jobs · l logcat
              every change is journalled with the value it replaced, and an 'auto' settings snapshot is taken before the first change
  CONTROL     dark mode, Wi-Fi, airplane, proxy, density/size, animations, battery, GPS, SMS, calls, developer options
  TOOLS       the whole palette as a grouped toolbox
@@ -210,8 +212,6 @@ func (m *Model) keyEmu(s string) tea.Cmd {
 		return m.maintenance()
 	case "D":
 		return m.doctor()
-	case "a":
-		return m.palette()
 	}
 	if e == nil {
 		return nil

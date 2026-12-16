@@ -193,7 +193,7 @@ func (l *logcatTab) setApp(m *Model, pkg string) tea.Cmd {
 }
 
 func (l *logcatTab) Hints() []hint {
-	return []hint{{"v/d/i/w/e", "level"}, {"/", "filter"}, {"P", "presets"}, {"p", "pause"}, {"c", "clear"}, {"a", "app"}, {"s", "save"}, {"⏎", "full line"}, {"G", "follow"}}
+	return []hint{{"v/d/i/w/e", "level"}, {"/", "filter"}, {"P", "presets"}, {"p", "pause"}, {"c", "clear"}, {"a", "app"}, {"s", "save"}, {"r", "restart"}, {"⏎", "full line"}, {"G", "follow"}}
 }
 
 func (l *logcatTab) Footer() string {

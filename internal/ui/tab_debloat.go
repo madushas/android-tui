@@ -88,7 +88,7 @@ func (d *debloatTab) buildRows(m *Model) []row {
 }
 
 func (d *debloatTab) Hints() []hint {
-	return []hint{{"Space", "mark"}, {"a", "mark all safe"}, {"d", "disable"}, {"u", "uninstall (user 0)"}, {"e", "restore"}, {"S", "snapshot"}, {"R", "restore snapshot"}, {"/", "filter"}}
+	return []hint{{"Space", "mark"}, {"a", "mark all safe"}, {"d", "disable"}, {"u", "uninstall (user 0)"}, {"e", "restore"}, {"S", "snapshot"}, {"R", "restore snapshot"}, {"r", "reload"}, {"/", "filter"}}
 }
 
 func (d *debloatTab) Footer() string {
@@ -184,6 +184,8 @@ func (d *debloatTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 	switch s {
 	case "/":
 		d.askFilter(m)
+	case "r":
+		d.loaded = false
 	case " ":
 		if r := d.cur(); r != nil {
 			e := d.ents[r.d.(int)]

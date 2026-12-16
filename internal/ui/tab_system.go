@@ -116,11 +116,11 @@ func (s *systemTab) buildRows(m *Model) []row {
 func (s *systemTab) Hints() []hint {
 	switch s.mode {
 	case 0:
-		return []hint{{"⏎", "edit"}, {"a", "add"}, {"d", "delete"}, {"y", "copy"}, {"m", "view"}, {"/", "filter"}}
+		return []hint{{"⏎", "edit"}, {"a", "add"}, {"d", "delete"}, {"y", "copy"}, {"/", "filter"}, {"m", "switch view"}}
 	case 1:
-		return []hint{{"x", "kill -9"}, {"s", "force-stop"}, {"m", "view"}, {"/", "filter"}, {"r", "reload"}}
+		return []hint{{"x", "kill -9"}, {"S", "force-stop"}, {"/", "filter"}, {"r", "reload"}, {"m", "switch view"}}
 	}
-	return []hint{{"⏎", "dumpsys"}, {"m", "view"}, {"/", "filter"}}
+	return []hint{{"⏎", "dumpsys"}, {"/", "filter"}, {"r", "reload"}, {"m", "switch view"}}
 }
 
 func (s *systemTab) View(m *Model, w, h int, focused bool) []string {
@@ -214,7 +214,7 @@ func (s *systemTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 			m.confirm(fmt.Sprintf("kill -9 %d (%s)?", p.PID, p.Name), true, func(m *Model) tea.Cmd {
 				return m.adbDo("kill", fmt.Sprintf("kill -9 %d", p.PID), reload)
 			})
-		case "s":
+		case "S":
 			return true, m.adbDo("force-stop", "am force-stop "+core.Quote(p.Name), nil)
 		default:
 			return false, nil

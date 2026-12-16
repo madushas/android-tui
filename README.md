@@ -17,6 +17,7 @@ make demo                            # fake device, no phone needed
 sh scripts/collect-device-info.sh    # read-only real-device dump for fixtures
 ```
 Keys: `1/2/3` panes · `l`/→ into the main panel · `{ }` mode · `[ ]` tab · `:`/Ctrl-P palette · Ctrl-Z undo · `Z` zoom · `?` help
+Common keys: `j`/`k` or arrows move · `g`/`G` or Home/End top/bottom · `/` filter · `r` reload · `Enter` activate · `Esc` back
 
 ## Mouse and keyboard
 Everything works with the keyboard, the mouse, or both. Lists move with ↑/↓ (j/k), PgUp/PgDn, Home/End; Enter activates;
