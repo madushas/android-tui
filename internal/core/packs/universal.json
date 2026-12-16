@@ -49,7 +49,7 @@
    "id": "freezer.cached",
    "title": "Freeze cached background apps",
    "category": "Processes",
-   "desc": "Freezes cached apps' processes (cgroup freezer) so they stop using CPU. Needs kernel support — verify with: dumpsys activity | grep -i freezer.",
+   "desc": "Freezes cached apps' processes (cgroup freezer) so they stop using CPU. Needs kernel support \u2014 verify with: dumpsys activity | grep -i freezer.",
    "risk": "caution",
    "ops": [
     {
@@ -231,7 +231,7 @@
    "id": "notif.compact",
    "title": "Compact heads-up notifications (experimental)",
    "category": "Display & UI",
-   "desc": "Aconfig flag android.app.compact_heads_up_notification. Namespace and availability vary by build — the journal shows whether the value stuck.",
+   "desc": "Aconfig flag android.app.compact_heads_up_notification. Namespace and availability vary by build \u2014 the journal shows whether the value stuck.",
    "risk": "risky",
    "ops": [
     {
@@ -329,6 +329,247 @@
     }
    ],
    "action": true
+  },
+  {
+   "id": "notif.headsup",
+   "title": "Disable heads-up notifications",
+   "category": "Notifications",
+   "desc": "Stops notification banners from popping over the screen. Notifications still arrive in the shade and status bar.",
+   "risk": "caution",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "global",
+     "key": "heads_up_notifications_enabled",
+     "on": "0",
+     "off": "1"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "ui.clockseconds",
+   "title": "Show seconds in status-bar clock",
+   "category": "Display & UI",
+   "desc": "Adds seconds to the status-bar clock.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "secure",
+     "key": "clock_seconds",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "ui.batpercent",
+   "title": "Show battery percentage in status bar",
+   "category": "Display & UI",
+   "desc": "Shows the numeric battery percentage next to the battery icon.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "secure",
+     "key": "status_bar_show_battery_percent",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "ui.autobrightness",
+   "title": "Adaptive brightness",
+   "category": "Display & UI",
+   "desc": "Automatically adjusts screen brightness from the ambient light sensor.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "system",
+     "key": "screen_brightness_mode",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "display.timeout",
+   "title": "Screen timeout",
+   "category": "Display & UI",
+   "desc": "How long the screen stays awake after inactivity (15 seconds to 5 minutes).",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "system",
+     "key": "screen_off_timeout",
+     "on": "{v}",
+     "off": "30000"
+    }
+   ],
+   "presets": [
+    {
+     "Label": "15 seconds",
+     "Value": "15000"
+    },
+    {
+     "Label": "30 seconds",
+     "Value": "30000"
+    },
+    {
+     "Label": "1 minute",
+     "Value": "60000"
+    },
+    {
+     "Label": "2 minutes",
+     "Value": "120000"
+    },
+    {
+     "Label": "5 minutes",
+     "Value": "300000"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "audio.touchsounds",
+   "title": "Touch sounds",
+   "category": "Sound & haptics",
+   "desc": "Play a click when tapping UI controls.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "system",
+     "key": "sound_effects_enabled",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "audio.haptics",
+   "title": "Haptic feedback",
+   "category": "Sound & haptics",
+   "desc": "Vibrate on long-press and supported keyboard/UI actions.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "system",
+     "key": "haptic_feedback_enabled",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "sync.autotime",
+   "title": "Automatic date & time",
+   "category": "System",
+   "desc": "Keep the clock synced to the network time source.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "global",
+     "key": "auto_time",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "sync.autotz",
+   "title": "Automatic time zone",
+   "category": "System",
+   "desc": "Update the time zone from the network.",
+   "risk": "safe",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "global",
+     "key": "auto_time_zone",
+     "on": "1",
+     "off": "0"
+    }
+   ],
+   "requires": {
+    "min_sdk": 21
+   }
+  },
+  {
+   "id": "network.wifi_scan_throttle",
+   "title": "Disable Wi-Fi scan throttling",
+   "category": "Network",
+   "desc": "Allows apps to scan Wi-Fi more often. Helps Wi-Fi analyzers and faster reconnects; uses more battery.",
+   "risk": "caution",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "global",
+     "key": "wifi_scan_throttle_enabled",
+     "on": "0",
+     "off": "1"
+    }
+   ],
+   "requires": {
+    "min_sdk": 28
+   }
+  },
+  {
+   "id": "network.private_dns",
+   "title": "Private DNS mode",
+   "category": "Network",
+   "desc": "Off disables DNS-over-TLS; Opportunistic encrypts DNS when the network supports it. Strict hostname needs Android Settings.",
+   "risk": "caution",
+   "ops": [
+    {
+     "kind": "setting",
+     "ns": "global",
+     "key": "private_dns_mode",
+     "on": "{v}",
+     "off": "off"
+    }
+   ],
+   "presets": [
+    {
+     "Label": "Off",
+     "Value": "off"
+    },
+    {
+     "Label": "Opportunistic",
+     "Value": "opportunistic"
+    }
+   ],
+   "requires": {
+    "min_sdk": 28
+   }
   }
  ],
  "debloat": [

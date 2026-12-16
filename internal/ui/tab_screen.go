@@ -102,7 +102,7 @@ func (s *screenTab) capture(m *Model) tea.Cmd {
 				return nil
 			}
 			s.png, s.pngFile, s.prevKey = b, f, ""
-			m.report(true, "saved "+f)
+			m.report(true, "saved "+f+" · press f for full-res Sixel/Kitty preview")
 			return nil
 		}
 	})
@@ -226,7 +226,7 @@ func (s *screenTab) View(m *Model, w, h int, focused bool) []string {
 	var right []string
 	if s.png == nil {
 		right = emptyState("▢", "No screenshot yet", "c capture · f full-res preview · u UI tree")
-		right = append(right, "  "+sDim.Render("The preview uses half-block truecolor."))
+		right = append(right, "  "+sDim.Render("Inline = half-block preview; f opens full-res Sixel/Kitty."))
 	} else {
 		key := fmt.Sprintf("%d×%d", pw, ph)
 		if s.prevKey != key {
