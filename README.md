@@ -16,7 +16,7 @@ make smoke                           # TUI smoke test in a pty against the fake 
 make demo                            # fake device, no phone needed
 sh scripts/collect-device-info.sh    # read-only real-device dump for fixtures
 ```
-Keys: `1/2/3` panes · `l`/→ into the main panel · `{ }` mode · `[ ]` tab · `:`/Ctrl-P palette · Ctrl-Z undo · `Z` zoom · `?` help
+Keys: `1/2/3` devices · snapshots · main panel · `l`/→ into the main panel · `{ }` room · `[ ]` tab · `:` command bar · Ctrl-P palette · Ctrl-Z undo · `Z` zoom · `?` help
 Common keys: `j`/`k` or arrows move · `g`/`G` or Home/End top/bottom · `/` filter · `r` reload · `Enter` activate · `Esc` back
 
 ## Mouse and keyboard

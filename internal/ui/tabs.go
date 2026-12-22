@@ -92,7 +92,7 @@ func offlineHelp(t target, adbOK bool) []string {
 			return []string{t.name() + " is booting…", "Tabs unlock when Android finishes starting (usually under a minute)."}
 		}
 		return []string{t.name() + " is " + t.state() + ".",
-			"s start · c cold boot · H headless — in the Emulators panel (press 1)",
+			"s start · c cold boot · H headless — in the Devices panel (press 1)",
 			"AVD hardware and images: Host room ( } ) → AVD / Images"}
 	case t.valid():
 		switch t.state() {
