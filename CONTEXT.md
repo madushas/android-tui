@@ -16,3 +16,7 @@ Terms as used in the code and the UI. Use these words; the "avoid" words caused 
 - **Mode / tab** — the main panel is grouped into modes (Device, Optimize, Inspect, plus Emulator or Connect), each with at most five tabs.
 - **Palette** — the fuzzy-searchable list of every action (`:` / Ctrl-P). **Context menu** — the per-item action menu (right-click, `.` or Ctrl-O).
 - **rootAVD** — an optional, third-party script (not bundled) that patches an AVD's ramdisk with Magisk. android-tui keeps its own **stock-ramdisk backup** next to the image.
+- **Room** — Monitor, Manage, Optimize, Tools or Host: the main panel's top-level page. Avoid: "mode".
+- **Plan** — what a change will run and replace (command, current → new value, reversible or one-shot), shown before it is applied.
+- **Timeline** — the journal read as a chronological list of groups; *revert to point* undoes everything newer than one entry.
+- **Activity rail** — the right-hand column with the command log and running jobs. Avoid: "log panel".

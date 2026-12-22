@@ -1,0 +1,24 @@
+ ◆ Pixel_7  device  TEST-DEVICE-001  · adb                   CPU  77%  MEM  85%
+┌─  Monitor │ Manage │ Optimize │ Tools │ Host   Esc: lists ───────────────────┐
+│ Overview │ Props │ System │ Diff                                             │
+│ ◆ Pixel_7  device   TEST-DEVICE-001   [usb]                                  │
+│ ZTE Blade A73 · Android 14 (API 34) ·                                        │
+│ CPU  █████████████████████████████████████░░░░░░░░░░░  76.7%                 │
+│                                                                            ▂ │
+│                                                                            █ │
+│                                                                            █ │
+│ MEM  █████████████████████████████████████████░░░░░░░ 18.0G/21.3G  85%       │
+│                                                                           ▅▄ │
+│                                                                           ██ │
+│                                                                           ██ │
+│ NET  ↓ 24.7K/s     ↑ 482.6K/s                                                │
+│    ↓                                                                         │
+│    ↑                                                                       █ │
+│ UP   13h 36m   (sampled every 2s)                                            │
+│                                                                              │
+│ ─ Device ─────────────────────────────────────────────────────────────────── │
+│ Build    BLADE-14.0.1                                                        │
+│ Screen   1080x2400 @ 420dpi                                                  │
+│ ↓ 13 more — ↑/↓ PgUp/PgDn Home/End or the wheel                              │
+└───────────────────────────────────────── Monitor › Overview · adb · Pixel_7 ─┘
+ s start  S screenshot  I install apk  t shell  b/o/J/z next steps  ↑↓ scroll  …

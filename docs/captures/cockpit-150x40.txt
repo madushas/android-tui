@@ -1,0 +1,40 @@
+ ◆ Pixel_7  device  TEST-DEVICE-001  · adb                                                                                         CPU  15%  MEM  85%
+┌─ [1] Devices ──────────────────────────┐┌─  Monitor │ Manage │ Optimize │ Tools │ Host  ───────────────────────┐┌─ Activity ───────────────────────┐
+│ ○ Pixel_9                      36·play ││ Overview │ Props │ System │ Diff                                     ││ 02:07:00 android-tui 8679514-dir…│
+│ ○ Tablet_A                     36·play ││ ◆ Pixel_7  device   TEST-DEVICE-001   [usb]                          ││                                  │
+│▸◆ Pixel_7                          usb ││ ZTE Blade A73 · Android 14 (API 34) ·                                ││                                  │
+│                                        ││ CPU  ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  14.6%         ││                                  │
+│                                        ││                                                                      ││                                  │
+│                                        ││                                                                      ││                                  │
+│                                        ││                                                                    ▄ ││                                  │
+│                                        ││ MEM  ████████████████████████████████████░░░░░░ 18.1G/21.3G  85%     ││                                  │
+│                                        ││                                                                   ▄▄ ││                                  │
+│                                        ││                                                                   ██ ││                                  │
+│                                        ││                                                                   ██ ││                                  │
+│                                        ││ NET  ↓ 25.9K/s     ↑ 249.6K/s                                        ││                                  │
+│                                        ││    ↓                                                               ▁ ││                                  │
+│                                        ││    ↑                                                               █ ││                                  │
+│                                        ││ UP   13h 35m   (sampled every 2s)                                    ││                                  │
+│                                        ││                                                                      ││                                  │
+│                                        ││ ─ Device ─────────────────────────────────────────────────────────── ││                                  │
+│                                        ││ Build    BLADE-14.0.1                                                ││                                  │
+│                                        ││ Screen   1080x2400 @ 420dpi                                          ││                                  │
+│                                        ││ Locale   en-US                                                       ││                                  │
+│                                        ││ Type     user  (adb root works on 'userdebug'/'eng' images)          ││                                  │
+└─────────────────────────────── 3 of 3 ─┘│                                                                      ││                                  │
+┌─ [2] AVD snapshots ────────────────────┐│ ─ Profile ────────────────────────────────────────────────────────── ││                                  │
+│ (emulators only)                       ││ Class    handheld · unisoc · API 34 · shell                          ││                                  │
+│                                        ││ Brands   zte, nubia                                                  ││                                  │
+│                                        ││ Changes  0 revertible  (see the Journal tab)                         ││                                  │
+│                                        ││                                                                      ││                                  │
+│                                        ││ ─ Next steps ─────────────────────────────────────────────────────── ││                                  │
+│                                        ││ • Debloat: see which known bloat packages are on this device  [b]    ││                                  │
+└────────────────────────────────────────┘│ • Wireless debugging is available (Android 11+): Host room › pair by…││                                  │
+┌─ Host ─────────────────────────────────┐│ • 1 Android SDK update(s) available — palette › SDK updates & mainte…││                                  │
+│ CPU ███░░░░░░░░░░░░░░░░░░░░  15%       ││ • No optimisations applied yet — Tweaks lists what fits this device …││                                  │
+│ MEM ████████████████████░░░  85%       ││                                                                      ││                                  │
+│ EMU 0 active · 0B RSS                  ││                                                                      ││                                  │
+│ DSK 7.3G free (AVD volume)             ││                                                                      ││                                  │
+│ KVM ✓ ok   ⬆ 1 SDK update(s): u        ││                                                                      ││                                  │
+└────────────────────────────────────────┘└───────────────────────────────── Monitor › Overview · adb · Pixel_7 ─┘└────────────────────── 1 entries ─┘
+ s start  S screenshot  I install apk  t shell  b/o/J/z next steps  ↑↓ scroll  : command  Esc back  ? help

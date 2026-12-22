@@ -6,7 +6,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- **Modes and sub-tabs:** Device, Optimize and Inspect (plus Emulator or Connect depending on the target), at most five tabs each. `{` `}` switch mode, `[` `]` switch tab, and the mouse works on both rows. The main footer shows a breadcrumb.
+- **Cockpit layout:** one device list for emulators and adb connections, five rooms (Monitor · Manage · Optimize · Tools · Host), a device header with live vitals and an activity rail in place of the old command-log panel. `{` `}` switch room, `[` `]` switch tab, `1/2/3` focus the device list, the AVD snapshots or the main panel.
+- **Command bar:** `:` completes over every action; the fuzzy palette stays on `Ctrl-P` and in every context menu.
+- **Plan before apply:** changing a tweak or debloating shows the exact commands, the current and the new value, and whether each change is reversible, before anything runs.
+- **Journal timeline:** the Journal separates change groups, and `U` reverts the device to any point in time (newest first) on top of `Enter` (one entry) and `R` (everything).
 - **Undo:** `Ctrl-Z` reverts the last change group on the selected device. "Revert all" and factory reset now require typing a confirmation word.
 - **Overview dashboard:** device profile, a count of revertible changes, and "Next steps" with one-key shortcuts (storage, battery, Shizuku, unverified changes, safe tweaks, SDK updates, wireless debugging).
 - **Action palette:** fuzzy matching that remembers what you use; availability reasons for disabled actions.
@@ -22,10 +25,12 @@ All notable changes to this project are documented here. The format follows
 - **rootAVD (opt-in, power users):** root an emulator with the third-party rootAVD script (not bundled) via the palette, the emulator menu or `android-tui rootavd`; includes a typed confirmation, a one-time backup of the stock ramdisk, result verification and a restore.
 
 ### Changed
+- `:` opens the command bar; the action palette moved to `Ctrl-P` (still in every context menu). Help is generated from the rooms and each tab's hints, so it cannot drift from the keys.
 - The program, its config directory and its default screenshot folder are named `android-tui` (formerly `emu`; no alias is kept). Build output is `bin/android-tui`.
 - `core.Version` is set at build time (`make build` derives it from `git describe`).
 
 ### Security
+- AVD delete, rename, clone and user-data wipe refuse directories outside the AVD home (dot-dot and symlinked paths included), so a crafted `<avd>.ini` can no longer point them at another directory.
 - Local state and device-derived output are private: the journal, snapshots, usage data, saved connections, shell history and the config file are written 0600 inside 0700 directories, and so are screenshots, UI dumps, logcat/prop exports and app lists. Existing directories and files from earlier versions are tightened on start.
 
 ### Fixed
