@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -74,6 +75,22 @@ func TestOfflineHelp(t *testing.T) {
 	}
 }
 
+// Guidance must point at the current keys: one device list, snapshots on 2, the command bar on :
+func TestGuidanceMatchesKeys(t *testing.T) {
+	for _, tc := range []target{{}, {conn: &core.Conn{Serial: "X1", State: "saved"}}} {
+		txt := strings.Join(offlineHelp(tc, true), "\n")
+		if strings.Contains(txt, "press 2") || strings.Contains(txt, "2 to pick") {
+			t.Fatalf("stale key guidance:\n%s", txt)
+		}
+	}
+	if !strings.Contains(strings.Join(offlineHelp(target{conn: &core.Conn{Serial: "X1", State: "saved"}}, true), "\n"), "devices panel") {
+		t.Fatal("saved connection guidance should point at the devices panel")
+	}
+	if !strings.Contains(introText, "command bar") {
+		t.Fatal("intro should mention the : command bar")
+	}
+}
+
 func TestThemes(t *testing.T) {
 	defer ApplyTheme("default")
 	for _, name := range []string{"default", "contrast", "mono", "bogus"} {
@@ -143,18 +160,194 @@ func TestTypedConfirm(t *testing.T) {
 func TestNarrowLayout(t *testing.T) {
 	m := New()
 	m.w, m.h = 80, 30
-	m.focus = fEmu
-	if L := m.layout(); L["main"].w != 0 || L["emu"].w != 80 {
+	m.focus = fDev
+	if L := m.layout(); L["main"].w != 0 || L["dev"].w != 80 {
 		t.Fatalf("narrow + list focus: want lists only, got %+v", L)
 	}
 	m.focus = fMain
-	if L := m.layout(); L["main"].w != 80 || L["emu"].w != 0 {
+	if L := m.layout(); L["main"].w != 80 || L["dev"].w != 0 {
 		t.Fatalf("narrow + main focus: want main only, got %+v", L)
 	}
 	m.w = 140
-	if L := m.layout(); L["main"].w == 0 || L["emu"].w == 0 {
+	if L := m.layout(); L["main"].w == 0 || L["dev"].w == 0 {
 		t.Fatalf("wide: want both columns, got %+v", L)
 	}
+}
+
+func TestRoomOrder(t *testing.T) {
+	m := New()
+	want := [][]string{
+		{"overview", "props", "system", "diff"},
+		{"apps", "procs", "files", "screen"},
+		{"tweaks", "debloat", "control", "journal"},
+		{"logcat", "shell", "tools"},
+		{"avd", "images", "connect"},
+	}
+	if len(m.rooms) != len(want) {
+		t.Fatalf("rooms: %d", len(m.rooms))
+	}
+	for i, r := range m.rooms {
+		if strings.Join(r.ids, ",") != strings.Join(want[i], ",") {
+			t.Fatalf("room %d: %v want %v", i, r.ids, want[i])
+		}
+	}
+}
+
+func TestHelpCoversEveryHint(t *testing.T) {
+	m := New()
+	help := strings.Join(m.helpLines(), "\n")
+	for _, room := range m.rooms {
+		if !strings.Contains(help, room.name) {
+			t.Fatalf("help misses room %q", room.name)
+		}
+	}
+	for _, tb := range m.tabs {
+		for _, h := range tb.Hints() {
+			for _, k := range strings.Split(h.k, "/") {
+				if k = strings.TrimSpace(k); k != "" && !strings.Contains(help, k) {
+					t.Fatalf("%s: help misses key %q", tb.id(), k)
+				}
+			}
+		}
+	}
+}
+
+// A plan modal applies only on Enter.
+func TestPlanModalApplies(t *testing.T) {
+	m := New()
+	ran := false
+	line := core.PlanLine{Command: "settings put global x 1", Current: "0", Next: "1", Exists: true, Reversible: true}
+	m.plan("probe", []core.PlanLine{line}, func(m *Model) tea.Cmd { ran = true; return nil })
+	if len(m.modals) != 1 {
+		t.Fatalf("modals: %d", len(m.modals))
+	}
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyEsc})
+	if ran || len(m.modals) != 0 {
+		t.Fatal("Esc must cancel without running")
+	}
+	m.plan("probe", []core.PlanLine{line}, func(m *Model) tea.Cmd { ran = true; return nil })
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter})
+	if !ran {
+		t.Fatal("Enter must run the planned change")
+	}
+}
+
+// Activating a non-safe tweak builds its plan off the UI goroutine, then shows it instead of applying.
+func TestTweakActivateShowsPlan(t *testing.T) {
+	old := core.Exec
+	core.Exec = func(serial, script string, root bool) core.Res { return core.Res{} }
+	defer func() { core.Exec = old }()
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E", State: "running", Serial: "TEST-DEVICE-001"}}
+	m.devSel = 0
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001", Installed: map[string]bool{}}
+	tw := newTweaks().(*tweaksTab)
+	tw.items = []twRow{{CatalogTweak: core.CatalogTweak{OK: true, Tweak: core.Tweak{ID: "x", Title: "Risky thing", Risk: "caution",
+		Ops: []core.Op{{Kind: "setting", NS: "global", Key: "k", On: "1"}}}}}}
+	tw.rows = []row{{text: "Risky thing", d: 0}}
+	tw.sel = 0
+	_, cmd := tw.Key(m, runeKey("enter"))
+	if cmd == nil || len(m.modals) != 0 {
+		t.Fatalf("the plan must be built in the background: cmd=%v modals=%d", cmd != nil, len(m.modals))
+	}
+	m.Update(cmd())
+	if len(m.modals) != 1 {
+		t.Fatalf("modals: %d", len(m.modals))
+	}
+	if _, ok := m.modals[0].(*planModal); !ok {
+		t.Fatalf("modal: %T", m.modals[0])
+	}
+}
+
+// A device that disappears while a plan is open must be reported, not dereferenced.
+func TestPlanSurvivesDeviceDisappearing(t *testing.T) {
+	old := core.Exec
+	core.Exec = func(serial, script string, root bool) core.Res { return core.Res{} }
+	defer func() { core.Exec = old }()
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E", State: "running", Serial: "TEST-DEVICE-001"}}
+	m.devSel = 0
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001"}
+	tw := newTweaks().(*tweaksTab)
+	tw.items = []twRow{{CatalogTweak: core.CatalogTweak{OK: true, Tweak: core.Tweak{ID: "x", Title: "Risky thing", Risk: "caution",
+		Ops: []core.Op{{Kind: "setting", NS: "global", Key: "k", On: "1"}}}}}}
+	tw.rows = []row{{text: "Risky thing", d: 0}}
+	tw.sel = 0
+	_, cmd := tw.Key(m, runeKey("enter"))
+	m.Update(cmd())                       // the plan modal
+	delete(m.profiles, "TEST-DEVICE-001") // unplugged while the plan is open
+	if cmd := m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil {
+		m.Update(cmd()) // the apply job must not panic on the missing profile
+	}
+	if !strings.Contains(m.toast, "disappeared") {
+		t.Fatalf("expected a device-gone report, toast %q", m.toast)
+	}
+
+	// the marked batch has the same guard
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001"}
+	tw.marks["x"] = true
+	_, _ = tw.Key(m, runeKey("A")) // only the pushed confirmation matters here
+	delete(m.profiles, "TEST-DEVICE-001")
+	if cmd := m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil {
+		m.Update(cmd())
+	}
+	if !strings.Contains(m.toast, "disappeared") {
+		t.Fatalf("batch: expected a device-gone report, toast %q", m.toast)
+	}
+}
+
+// A plan taller than the screen scrolls instead of losing its footer and lines.
+func TestPlanModalScrolls(t *testing.T) {
+	m := New()
+	var lines []core.PlanLine
+	for i := 0; i < 30; i++ {
+		lines = append(lines, core.PlanLine{Command: fmt.Sprintf("settings put global k%d %d", i, i), Current: "0", Next: "1", Exists: true, Reversible: true})
+	}
+	m.plan("long", lines, nil)
+	out := m.modals[0].view(80, 14)
+	if len(out) > 14 {
+		t.Fatalf("plan taller than the terminal: %d lines", len(out))
+	}
+	before := strings.Join(out, "\n")
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyPgDown})
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyPgDown})
+	after := strings.Join(m.modals[0].view(80, 14), "\n")
+	if after == before {
+		t.Fatal("PgDn must scroll the plan")
+	}
+	if !strings.Contains(after, "Enter applies") {
+		t.Fatalf("footer must stay visible:\n%s", after)
+	}
+}
+
+func TestUnifiedDeviceSelection(t *testing.T) {
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E1", State: "stopped"}}
+	m.sc.Conns = []core.Conn{{Serial: "192.0.2.5:5555", State: "device"}}
+	if got := len(m.devices()); got != 2 {
+		t.Fatalf("devices: %d", got)
+	}
+	m.devSel = 0
+	if m.tgt().name() != "E1" {
+		t.Fatalf("first target: %q", m.tgt().name())
+	}
+	m.devSel = 1
+	if m.tgt().serial() != "192.0.2.5:5555" {
+		t.Fatalf("second target: %q", m.tgt().serial())
+	}
+	m.devSel = 99 // clamps instead of panicking
+	if !m.tgt().valid() {
+		t.Fatal("clamped selection should still be valid")
+	}
+	if !m.selectDevice("192.0.2.5:5555") || m.tgt().serial() != "192.0.2.5:5555" {
+		t.Fatal("selectDevice by serial")
+	}
+	m.sc = core.Scan{} // no devices: an invalid target and keys that never panic
+	m.devSel = 0
+	if m.tgt().valid() {
+		t.Fatal("empty scan: invalid target expected")
+	}
+	m.handleKey(runeKey("j"))
 }
 
 // Pickers must confirm on Enter. (A mis-grouped boolean here once made Enter a silent no-op in most pickers.)

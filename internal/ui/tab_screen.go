@@ -92,7 +92,7 @@ func (s *screenTab) capture(m *Model) tea.Cmd {
 		b, err := core.Binary([]string{"adb", "-s", ser, "exec-out", "screencap", "-p"}, 30*time.Second)
 		var f string
 		if err == nil && len(b) > 100 {
-			core.MkdirP(core.Cfg.ShotDir)
+			core.MkdirPrivate(core.Cfg.ShotDir)
 			f = filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("%s-%s.png", core.SafeName(name), time.Now().Format("20060102-150405")))
 			_ = core.WritePrivate(f, b)
 		}
@@ -102,7 +102,7 @@ func (s *screenTab) capture(m *Model) tea.Cmd {
 				return nil
 			}
 			s.png, s.pngFile, s.prevKey = b, f, ""
-			m.report(true, "saved "+f)
+			m.report(true, "saved "+f+" · press f for full-res Sixel/Kitty preview")
 			return nil
 		}
 	})
@@ -152,7 +152,7 @@ func (s *screenTab) dump(m *Model, then func(m *Model, n *core.UINode)) tea.Cmd 
 }
 
 func (s *screenTab) save(m *Model, n *core.UINode) {
-	core.MkdirP(core.Cfg.ShotDir)
+	core.MkdirPrivate(core.Cfg.ShotDir)
 	base := filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("uidump-%s-%s", core.SafeName(m.tgt().name()), time.Now().Format("20060102-150405")))
 	_ = core.WritePrivate(base+".txt", []byte(strings.Join(n.RenderTree(true, true), "\n")+"\n"))
 	_ = core.WritePrivate(base+".md", []byte(n.RenderMarkdown(true)))
@@ -220,12 +220,13 @@ func (s *screenTab) View(m *Model, w, h int, focused bool) []string {
 		return o
 	}
 	lw := min(46, w/2)
-	s.head = func(m *Model) string { return sDim.Render("screenshots, UI hierarchy → text, recorder") }
+	s.head = func(m *Model) string { return sDim.Render("screenshots · UI hierarchy → text · recorder") }
 	left := s.viewRows(m, lw, h, focused)
 	pw, ph := w-lw-3, h-3
 	var right []string
 	if s.png == nil {
-		right = []string{"", sDim.Render("No screenshot yet — press c to capture."), sDim.Render("The preview uses half-block truecolor; f shows it at full resolution.")}
+		right = emptyState("▢", "No screenshot yet", "c capture · f full-res preview · u UI tree")
+		right = append(right, "  "+sDim.Render("Inline = half-block preview; f opens full-res Sixel/Kitty."))
 	} else {
 		key := fmt.Sprintf("%d×%d", pw, ph)
 		if s.prevKey != key {

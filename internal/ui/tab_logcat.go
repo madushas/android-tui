@@ -27,6 +27,19 @@ type logStream struct {
 	cmd    *exec.Cmd
 	serial string
 	alive  bool
+	err    string
+}
+
+func (l *logStream) setErr(s string) {
+	l.mu.Lock()
+	l.err = s
+	l.mu.Unlock()
+}
+
+func (l *logStream) errorLine() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.err
 }
 
 func (l *logStream) start(serial, pid string) {
@@ -39,12 +52,17 @@ func (l *logStream) start(serial, pid string) {
 	cmd := exec.Command("adb", argv...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	out, err := cmd.StdoutPipe()
-	if err != nil || cmd.Start() != nil {
+	if err != nil {
+		l.setErr("logcat stream: " + err.Error())
+		return
+	}
+	if err := cmd.Start(); err != nil {
+		l.setErr("logcat stream: " + err.Error())
 		return
 	}
 	ch := make(chan string, 16384)
 	l.mu.Lock()
-	l.cmd, l.ch, l.serial, l.alive = cmd, ch, serial, true
+	l.cmd, l.ch, l.serial, l.alive, l.err = cmd, ch, serial, true, ""
 	l.mu.Unlock()
 	go func() {
 		sc := bufio.NewScanner(out)
@@ -55,10 +73,16 @@ func (l *logStream) start(serial, pid string) {
 			default: // UI is behind: drop rather than block adb
 			}
 		}
-		_ = cmd.Wait()
+		scanErr := sc.Err()
+		waitErr := cmd.Wait()
 		l.mu.Lock()
 		if l.cmd == cmd {
 			l.alive = false
+			if scanErr != nil {
+				l.err = "logcat stream stopped: " + scanErr.Error()
+			} else if waitErr != nil {
+				l.err = "logcat stream stopped: " + waitErr.Error()
+			}
 		}
 		l.mu.Unlock()
 	}()
@@ -67,7 +91,7 @@ func (l *logStream) start(serial, pid string) {
 func (l *logStream) stop() {
 	l.mu.Lock()
 	c := l.cmd
-	l.cmd, l.serial, l.alive = nil, "", false
+	l.cmd, l.serial, l.alive, l.err = nil, "", false, ""
 	l.mu.Unlock()
 	if c != nil && c.Process != nil {
 		_ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM)
@@ -193,7 +217,7 @@ func (l *logcatTab) setApp(m *Model, pkg string) tea.Cmd {
 }
 
 func (l *logcatTab) Hints() []hint {
-	return []hint{{"v/d/i/w/e", "level"}, {"/", "filter"}, {"P", "presets"}, {"p", "pause"}, {"c", "clear"}, {"a", "app"}, {"s", "save"}, {"⏎", "full line"}, {"G", "follow"}}
+	return []hint{{"v/d/i/w/e", "level"}, {"/", "filter"}, {"P", "presets"}, {"p", "pause"}, {"c", "clear"}, {"a", "app"}, {"s", "save"}, {"r", "restart"}, {"⏎", "full line"}, {"G", "follow"}}
 }
 
 func (l *logcatTab) Footer() string {
@@ -225,6 +249,9 @@ func (l *logcatTab) View(m *Model, w, h int, focused bool) []string {
 	}
 	if l.paused {
 		head += sWarn.Render("   ⏸ paused")
+	}
+	if e := l.st.errorLine(); e != "" {
+		head += sErr.Render("   " + e)
 	}
 	l.mu()
 	rows := h - 1
@@ -365,7 +392,7 @@ func (l *logcatTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 	case "a":
 		m.ask("Only this app's process (package name, empty = all)", l.pkg, func(m *Model, v string) tea.Cmd { return l.setApp(m, strings.TrimSpace(v)) })
 	case "s":
-		core.MkdirP(core.Cfg.ShotDir)
+		core.MkdirPrivate(core.Cfg.ShotDir)
 		f := filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("logcat-%s-%s.txt", core.SafeName(m.tgt().name()), time.Now().Format("20060102-150405")))
 		var sb strings.Builder
 		for _, e := range l.vw {

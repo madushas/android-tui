@@ -279,13 +279,19 @@ func (m *Model) hostActions() []action {
 			return m.ext(false, append(core.ShellSplit(orStr(core.PickEditor(), "nano")), core.ConfFile)...)
 		}),
 		actA("Host", "Refresh now", "F5", "any", func(m *Model) tea.Cmd { m.tab().Reload(); return m.refreshNow() }),
+		actA("Optimize", "Download community debloat list…", "", "any", func(m *Model) tea.Cmd {
+			if d, ok := m.tabs["debloat"].(*debloatTab); ok {
+				return d.communityMenu(m)
+			}
+			return nil
+		}),
 	}
 }
 
 // navigationActions: jump to a tab, open a full terminal shell, show the keyboard reference.
 func (m *Model) navigationActions() []action {
 	var L []action
-	for _, id := range append(append([]string{}, m.order[gEmu]...), "connect") {
+	for _, id := range m.order {
 		id := id
 		L = append(L, actA("Go to", m.tabs[id].Name()+" tab", "", "any", actGoTab(id)))
 	}

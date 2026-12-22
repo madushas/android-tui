@@ -78,7 +78,7 @@ func TestJournalFileIsPrivate(t *testing.T) {
 	old := DataDir
 	DataDir = t.TempDir()
 	defer func() { DataDir = old }()
-	appendJournal(JEntry{ID: 1, Serial: "S", Title: "t"})
+	_ = appendJournal(JEntry{ID: 1, Serial: "S", Title: "t"})
 	if m := modeOf(t, journalPath()); m != 0o600 {
 		t.Fatalf("journal mode %o, want 600", m)
 	}

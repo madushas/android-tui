@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -59,10 +60,33 @@ func ListRemoteZips(page string) ([]Remote, error) {
 	return out, nil
 }
 
-// Download streams u to dest and returns its sha256 (hex).
+// Download streams u to dest and returns its sha256 (hex). cancelled is polled while the
+// request is in flight and cancels a stalled connection instead of hanging forever.
 func Download(u, dest string, emit Emit, cancelled func() bool) (string, error) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stopWatch := make(chan struct{})
+	go func() {
+		t := time.NewTicker(200 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-stopWatch:
+				return
+			case <-t.C:
+				if cancelled != nil && cancelled() {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	defer close(stopWatch)
 	c := &http.Client{}
-	req, _ := http.NewRequest("GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	if err != nil {
+		return "", err
+	}
 	req.Header.Set("User-Agent", "android-tui/"+Version)
 	r, err := c.Do(req)
 	if err != nil {
@@ -87,7 +111,7 @@ func Download(u, dest string, emit Emit, cancelled func() bool) (string, error) 
 	var done int64
 	t0, last := time.Now(), time.Time{}
 	for {
-		if cancelled() {
+		if cancelled != nil && cancelled() {
 			return fail(fmt.Errorf("cancelled"))
 		}
 		n, err := r.Body.Read(buf)

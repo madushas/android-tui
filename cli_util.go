@@ -185,13 +185,30 @@ func showImage(path string) int {
 	}
 	cols, rows := termSize()
 	rows -= 3
-	switch core.ImageProtocol() {
+	proto := core.ImageProtocol()
+	if proto != "chafa" {
+		fmt.Print("\x1b[2J\x1b[H")
+	}
+	switch proto {
 	case "kitty":
-		fmt.Print("\x1b[2J\x1b[H" + core.KittySeq(b, cols, rows))
+		fmt.Print(core.KittySeq(b, cols, rows))
 	case "chafa":
 		runExt("chafa", "-s", fmt.Sprintf("%dx%d", cols, rows), path)
 	case "sixel":
-		runExt("img2sixel", "-w", fmt.Sprint(cols*8), path)
+		if core.Which("img2sixel") {
+			runExt("img2sixel", "-w", fmt.Sprint(cols*8), path)
+			break
+		}
+		seq, err := core.SixelSeq(b, cols, rows)
+		if err != nil {
+			lines, rerr := core.RenderHalfBlocks(b, cols, rows)
+			if rerr != nil {
+				return fail("%v", rerr)
+			}
+			fmt.Println(strings.Join(lines, "\n"))
+			break
+		}
+		fmt.Print(seq)
 	default:
 		lines, err := core.RenderHalfBlocks(b, cols, rows)
 		if err != nil {

@@ -245,10 +245,11 @@ func (o Op) writeScript(serial, v string) string {
 		}
 		return fmt.Sprintf("wm %s %s", o.Op, Quote(v))
 	case "doze":
+		pkg := Quote(o.Pkg)
 		if v == "none" {
-			return "dumpsys deviceidle whitelist -" + o.Pkg
+			return "dumpsys deviceidle whitelist -" + pkg
 		}
-		return "dumpsys deviceidle whitelist +" + o.Pkg
+		return "dumpsys deviceidle whitelist +" + pkg
 	case "home":
 		return "cmd package set-home-activity " + Quote(v)
 	case "shell":

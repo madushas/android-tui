@@ -99,7 +99,7 @@ func (c *connectTab) buildRows(m *Model) []row {
 }
 
 func (c *connectTab) Hints() []hint {
-	return []hint{{"⏎", "open / connect"}, {"a", "save new"}, {"d", "disconnect/remove"}, {"s", "save device"}, {"r", "refresh"}}
+	return []hint{{"⏎", "open / connect"}, {"a", "add saved"}, {"d", "disconnect/remove"}, {"s", "save device"}, {"r", "refresh"}}
 }
 
 func (c *connectTab) View(m *Model, w, h int, focused bool) []string {
@@ -213,18 +213,9 @@ func (c *connectTab) devMenu(m *Model, d core.Device) {
 		t string
 		f func() tea.Cmd
 	}
-	opts := []opt{{"Select in the connections panel", func() tea.Cmd {
-		for i, x := range m.sc.Conns {
-			if x.Serial == d.Serial {
-				m.connSel, m.grp, m.focus = i, gConn, fConn
-				m.checkSelect()
-			}
-		}
-		for i, x := range m.sc.Emus {
-			if x.Serial == d.Serial {
-				m.emuSel, m.grp, m.focus = i, gEmu, fEmu
-				m.checkSelect()
-			}
+	opts := []opt{{"Select in the devices panel", func() tea.Cmd {
+		if m.selectDevice(d.Serial) {
+			m.focus = fDev
 		}
 		return nil
 	}}}

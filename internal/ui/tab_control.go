@@ -67,6 +67,12 @@ var control = []ctlItem{
 		return sh1("cmd uimode night %s", map[string]string{"on": "yes", "off": "no"}[a])
 	}},
 	{label: "Auto-rotate", kind: "toggle", get: "settings get system accelerometer_rotation", val: yn, set: putSet("system", "accelerometer_rotation")},
+	{label: "Adaptive brightness", kind: "toggle", get: "settings get system screen_brightness_mode", val: yn, set: putSet("system", "screen_brightness_mode")},
+	{label: "Battery percentage", kind: "toggle", get: "settings get secure status_bar_show_battery_percent", val: yn, set: putSet("secure", "status_bar_show_battery_percent")},
+	{label: "Clock seconds", kind: "toggle", get: "settings get secure clock_seconds", val: yn, set: putSet("secure", "clock_seconds")},
+	{label: "Screen timeout", kind: "choice", get: "settings get system screen_off_timeout", val: trim,
+		set:     func(a string) []cmdSpec { return sh1("settings put system screen_off_timeout %s", core.Quote(a)) },
+		choices: [][2]string{{"15 seconds", "15000"}, {"30 seconds", "30000"}, {"1 minute", "60000"}, {"2 minutes", "120000"}, {"5 minutes", "300000"}}},
 	{label: "Font scale", kind: "choice", get: "settings get system font_scale", val: trim, set: func(a string) []cmdSpec { return sh1("settings put system font_scale %s", core.Quote(a)) },
 		choices: [][2]string{{"0.85", "0.85"}, {"1.0 (default)", "1.0"}, {"1.15", "1.15"}, {"1.3", "1.3"}, {"1.5", "1.5"}, {"2.0", "2.0"}}},
 	{label: "Screen size", kind: "input", get: "wm size", val: lastWord, prompt: "WxH (e.g. 1080x1920) or 'reset'",
@@ -116,6 +122,15 @@ var control = []ctlItem{
 			}
 			return sh1("settings put global http_proxy %s", core.Quote(a))
 		}},
+	{label: "Private DNS", kind: "choice", get: "settings get global private_dns_mode", val: trim,
+		set:     func(a string) []cmdSpec { return sh1("settings put global private_dns_mode %s", core.Quote(a)) },
+		choices: [][2]string{{"Off", "off"}, {"Opportunistic", "opportunistic"}}},
+	{label: "System & notifications", kind: "hdr"},
+	{label: "Heads-up notifications", kind: "toggle", get: "settings get global heads_up_notifications_enabled", val: yn, set: putSet("global", "heads_up_notifications_enabled")},
+	{label: "Automatic date & time", kind: "toggle", get: "settings get global auto_time", val: yn, set: putSet("global", "auto_time")},
+	{label: "Automatic time zone", kind: "toggle", get: "settings get global auto_time_zone", val: yn, set: putSet("global", "auto_time_zone")},
+	{label: "Touch sounds", kind: "toggle", get: "settings get system sound_effects_enabled", val: yn, set: putSet("system", "sound_effects_enabled")},
+	{label: "Haptic feedback", kind: "toggle", get: "settings get system haptic_feedback_enabled", val: yn, set: putSet("system", "haptic_feedback_enabled")},
 	{label: "Network speed", kind: "choice", emu: true, set: func(a string) []cmdSpec { return emuC("network", "speed", a) },
 		choices: [][2]string{{"full", "full"}, {"lte", "lte"}, {"hsdpa", "hsdpa"}, {"umts", "umts"}, {"edge", "edge"}, {"gprs", "gprs"}, {"gsm", "gsm"}}},
 	{label: "Network latency", kind: "choice", emu: true, set: func(a string) []cmdSpec { return emuC("network", "delay", a) },

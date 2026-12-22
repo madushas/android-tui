@@ -101,7 +101,10 @@ printf 'PATCHED' >> "$1"      # relative to the cwd: the SDK root
 		t.Fatal(msg)
 	}
 	rec, _ := os.ReadFile(marker)
-	for _, want := range []string{"cwd=" + sdk, "android_home=" + sdk, "sdk_root=" + sdk, "args=" + p.Rel + " DEBUG"} {
+	// $PWD is the resolved directory (on macOS /var is a symlink to /private/var), the env values are not.
+	cwd, err := filepath.EvalSymlinks(sdk)
+	must(t, err)
+	for _, want := range []string{"cwd=" + cwd, "android_home=" + sdk, "sdk_root=" + sdk, "args=" + p.Rel + " DEBUG"} {
 		if !strings.Contains(string(rec), want) {
 			t.Fatalf("the script was invoked wrongly; missing %q in\n%s", want, rec)
 		}

@@ -10,47 +10,51 @@ import (
 	"github.com/madushas/android-tui/internal/core"
 )
 
-const helpText = `android-tui %s — Android device & emulator suite
+// globalKeys are the bindings that work everywhere, whatever has focus.
+var globalKeys = []hint{
+	{"Tab", "cycle panes"},
+	{"1/2/3", "devices · AVD snapshots · main panel"},
+	{"{ }", "switch room"},
+	{"[ ]", "switch tab"},
+	{"→/l", "enter the main panel"},
+	{"Z", "zoom the main panel"},
+	{"Esc", "back"},
+	{"j/k", "move"},
+	{"g/G", "top / bottom"},
+	{"/", "filter"},
+	{"r", "reload"},
+	{"Enter", "activate"},
+	{":", "command bar"},
+	{"Ctrl-P", "action palette"},
+	{"Ctrl-Z", "undo the last change"},
+	{"F5/Ctrl-R", "refresh"},
+	{"L", "activity rail on/off"},
+	{"q", "quit"},
+}
 
- LAYOUT      [1] Emulators (AVDs)   [2] adb connections (USB / Wi-Fi / remote)   [3] AVD snapshots   Host   Command log
-             The main panel follows what you selected: pick an emulator and you get AVD + Images tabs,
-             pick an adb connection and you get the Connect tab. Both share Overview/Apps/Files/…/System.
- PANELS      Tab / Shift-Tab cycle · 1 emulators · 2 connections · 3 AVD snapshots · →/l into the main panel · Z zoom main panel · Esc back
-             { } switch mode · [ ] switch tab inside the mode · L cycle command log (normal/large/hidden) · F5 refresh
- MOUSE       click select · double-click = Enter · right-click, . or Ctrl-O = context menu on any list or tab · wheel scrolls · click modes/tabs
- MODES       Device [Overview Apps Files Screen Shell] · Optimize [Tweaks Debloat Procs Control Journal] · Inspect [Logcat Props System Diff Tools]
-             plus Emulator [AVD Images] for an emulator, or Connect for adb connections. { } remembers the last tab used in each mode.
- EVERYWHERE  : or Ctrl-P action palette (type to filter) · ? help · q quit
-
- EMULATORS   s/Enter start · x stop · r restart · c cold boot · H headless · W wipe data · n new · d delete · R rename · C clone
-             e edit hardware (AVD tab) · E edit config.ini · i change image · F launch flags · o emulator log
-             S screenshot · I install APK · t adb shell · M scrcpy · u SDK updates · D doctor
- CONNECTIONS Enter open/connect · p pair with QR (Android 11+) · c connect host:port · a save · d disconnect/remove
-             S screenshot · I install APK · t adb shell · M scrcpy
- SNAPSHOTS   Enter boot from snapshot · l load into the running emulator (no restart) · n save new · d delete
-
- OVERVIEW    live CPU / memory / network / battery / disk graphs + device & AVD facts
- AVD         hardware, system image, launch flags — Enter edits a field inline
- APPS        package manager: Space marks (a = all) → batch launch/stop/clear/uninstall/disable/enable/pull · p permission toggles
-             m more (standby bucket, doze, appops, compile…) · f scope user/system/enabled/disabled/removed/all · s sort · x export
-             i install APK · U install from URL · Enter on a 'removed' system app restores it · l logcat for the app · / filter
- FILES       Enter/l open · h up · P pull · u push (Tab completes) · v view · m mkdir · D delete · R rename · g goto · y copy path
- PROPS       / filter · y copy value · c copy key=value · e setprop · s save all
- LOGCAT      v d i w e min level · / regex filter · p pause · c clear · a one app · s save · G follow · Enter full line
- SHELL       runs adb shell <cmd> · ↑/↓ history · Ctrl-T real shell · Ctrl-L clear · Ctrl-N/B change tab (in this mode) · Esc back
- ROOT AVD     power users: palette › "Root AVD with rootAVD…" (needs your own copy of the third-party rootAVD script: set ROOTAVD in the config)
- OPTIMIZE    TWEAKS Enter apply/preview · Space mark · A apply marked · DEBLOAT d disable (snapshot first) · e restore · JOURNAL Enter revert · R revert all
-             every change is journalled with the value it replaced, and an 'auto' settings snapshot is taken before the first change
- CONTROL     dark mode, Wi-Fi, airplane, proxy, density/size, animations, battery, GPS, SMS, calls, developer options
- TOOLS       the whole palette as a grouped toolbox
- SYSTEM      m cycles: Android settings editor · processes (x kills) · dumpsys services
- IMAGES      installed images (official + custom ROMs) · official downloads · /e/OS builds · import .zip/URL/folder · n new AVD
- CONNECT     devices, mDNS discovery, QR/code pairing, connect by IP, LAN scan, USB→Wi-Fi, saved connections, remote adb server
-
- Every adb command android-tui runs appears in the Command log. Config: android-tui config (bash syntax; v1/v2 settings still honoured).`
+// helpLines is the keyboard reference, generated from the rooms and each tab's own hints so it cannot drift.
+func (m *Model) helpLines() []string {
+	out := []string{fmt.Sprintf("android-tui %s — Android device & emulator suite", core.Version), "", "Global"}
+	for _, h := range globalKeys {
+		out = append(out, fmt.Sprintf("  %-12s %s", h.k, h.l))
+	}
+	out = append(out, "", "Mouse", "  click selects · double-click = Enter · right-click / . / Ctrl-O = context menu · wheel scrolls")
+	for _, rd := range m.rooms {
+		out = append(out, "", rd.name)
+		for _, id := range rd.ids {
+			tb := m.tabs[id]
+			out = append(out, "  "+tb.Name())
+			for _, h := range tb.Hints() {
+				out = append(out, fmt.Sprintf("    %-12s %s", h.k, h.l))
+			}
+		}
+	}
+	out = append(out, "", "Every adb command android-tui runs appears in the Activity rail. Config: android-tui config")
+	return out
+}
 
 func (m *Model) showHelp() {
-	m.push(newViewer("Help", strings.Split(fmt.Sprintf(helpText, core.Version), "\n")))
+	m.push(newViewer("Help", m.helpLines()))
 }
 
 func (m *Model) setFocus(f focusT) {
@@ -58,17 +62,11 @@ func (m *Model) setFocus(f focusT) {
 	if f != fMain {
 		m.zoom = false
 	}
-	switch f {
-	case fEmu, fSnap:
-		m.grp = gEmu
-	case fConn:
-		m.grp = gConn
-	}
 	m.checkSelect()
 }
 
 func (m *Model) cycle(d int) {
-	order := []focusT{fEmu, fConn, fSnap, fMain}
+	order := []focusT{fDev, fSnap, fMain}
 	for i, f := range order {
 		if f == m.focus {
 			m.setFocus(order[(i+d+len(order))%len(order)])
@@ -79,9 +77,9 @@ func (m *Model) cycle(d int) {
 
 // switchTab cycles through the tabs of the current mode only (≤5); { } change mode.
 func (m *Model) switchTab(d int) {
-	_, lo, hi := m.modeRange()
+	_, lo, hi := m.roomRange()
 	n := hi - lo
-	m.tabIdx[m.grp] = lo + (m.curIdx()-lo+d+n)%n
+	m.tabIdx = lo + (m.curIdx()-lo+d+n)%n
 }
 
 func move(s string, sel *int, n, page int) bool {
@@ -106,6 +104,9 @@ func move(s string, sel *int, n, page int) bool {
 }
 
 func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
+	if m.cmd != nil {
+		return m.commandKey(k)
+	}
 	s := k.String()
 	if s == "ctrl+o" { // context menu that also works inside text-input tabs, where "." is just a character
 		return m.openContextAtSelection()
@@ -120,8 +121,12 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		return nil
 	case s == "ctrl+z":
 		return m.undoLast()
-	case s == "ctrl+p" || (!typing && s == ":"):
+	case s == "ctrl+p":
 		return m.palette()
+	case !typing && s == ":":
+		m.cmd = newCommandBar()
+		m.cmd.cands = m.cmd.match(m)
+		return nil
 	case s == "tab":
 		m.cycle(1)
 		return nil
@@ -146,13 +151,13 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			}
 			return nil
 		case "1":
-			m.setFocus(fEmu)
+			m.setFocus(fDev)
 			return nil
 		case "2":
-			m.setFocus(fConn)
+			m.setFocus(fSnap)
 			return nil
 		case "3":
-			m.setFocus(fSnap)
+			m.setFocus(fMain)
 			return nil
 		case "[":
 			m.switchTab(-1)
@@ -161,13 +166,13 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			m.switchTab(1)
 			return nil
 		case "{":
-			m.switchMode(-1)
+			m.switchRoom(-1)
 			return nil
 		case "}":
-			m.switchMode(1)
+			m.switchRoom(1)
 			return nil
 		case "L":
-			m.logMode = (m.logMode + 1) % 3
+			m.activity = !m.activity
 			return nil
 		case "f5", "ctrl+r":
 			m.tab().Reload()
@@ -176,42 +181,43 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		}
 	}
 	switch m.focus {
-	case fEmu:
-		return m.keyEmu(s)
-	case fConn:
-		return m.keyConn(s)
+	case fDev:
+		return m.keyDev(s)
 	case fSnap:
 		return m.keySnap(s)
 	}
 	handled, cmd := m.tab().Key(m, k)
 	if !handled && (s == "esc" || (s == "h" && m.tab().id() != "files") || (s == "left" && m.tab().id() != "files")) {
-		if m.grp == gEmu {
-			m.setFocus(fEmu)
-		} else {
-			m.setFocus(fConn)
-		}
+		m.setFocus(fDev)
 	}
 	return cmd
 }
 
-func (m *Model) keyEmu(s string) tea.Cmd {
-	page := max(1, m.rects["emu"].h-2)
-	if move(s, &m.emuSel, len(m.sc.Emus), page) {
+// keyDev drives the device list: movement, then the keys of the selected target's kind (emulator or connection).
+func (m *Model) keyDev(s string) tea.Cmd {
+	page := max(1, m.rects["dev"].h-2)
+	if move(s, &m.devSel, len(m.devices()), page) {
 		m.checkSelect()
 		return nil
 	}
+	if m.tgt().isEmu() {
+		return m.keyEmu(s)
+	}
+	return m.keyConn(s)
+}
+
+func (m *Model) keyEmu(s string) tea.Cmd {
 	e := m.emuTarget()
 	switch s {
 	case "right", "l":
 		m.setFocus(fMain)
+		return nil
 	case "n":
 		return m.newAVD()
 	case "u":
 		return m.maintenance()
 	case "D":
 		return m.doctor()
-	case "a":
-		return m.palette()
 	}
 	if e == nil {
 		return nil
@@ -269,11 +275,6 @@ func (m *Model) keyEmu(s string) tea.Cmd {
 }
 
 func (m *Model) keyConn(s string) tea.Cmd {
-	page := max(1, m.rects["conn"].h-2)
-	if move(s, &m.connSel, len(m.sc.Conns), page) {
-		m.checkSelect()
-		return nil
-	}
 	conn := m.tabs["connect"].(*connectTab)
 	switch s {
 	case "p":
@@ -292,39 +293,41 @@ func (m *Model) keyConn(s string) tea.Cmd {
 		})
 	case "right", "l":
 		m.setFocus(fMain)
-	}
-	if m.connSel < 0 || m.connSel >= len(m.sc.Conns) {
 		return nil
 	}
-	c := m.sc.Conns[m.connSel]
+	c := m.tgt().conn
+	if c == nil {
+		return nil
+	}
+	cc := *c
 	switch s {
 	case "enter":
-		if c.State == "saved" {
-			return conn.msgJob(m, "connect", func() (bool, string) { return core.AdbConnect(c.Addr) })
+		if cc.State == "saved" {
+			return conn.msgJob(m, "connect", func() (bool, string) { return core.AdbConnect(cc.Addr) })
 		}
 		m.setFocus(fMain)
 	case "d":
-		if c.State == "saved" {
-			core.RemoveSaved(c.Addr)
+		if cc.State == "saved" {
+			core.RemoveSaved(cc.Addr)
 			return m.refreshNow()
 		}
-		if strings.HasPrefix(c.Transport, "wifi") {
+		if strings.HasPrefix(cc.Transport, "wifi") {
 			return conn.msgJob(m, "disconnect", func() (bool, string) {
-				r := core.Run([]string{"adb", "disconnect", c.Serial}, core.Opt{})
+				r := core.Run([]string{"adb", "disconnect", cc.Serial}, core.Opt{})
 				return r.OK(), core.AdbMsg(r)
 			})
 		}
 		m.say("USB devices can't be disconnected — unplug the cable")
 	case "s":
-		conn.saveDev(m, core.Device{Serial: c.Serial, Model: c.Model, Transport: c.Transport})
+		conn.saveDev(m, core.Device{Serial: cc.Serial, Model: cc.Model, Transport: cc.Transport})
 		return m.refreshNow()
 	case "S":
 		return m.screenshot("save")
 	case "I":
 		return m.installAPK("")
 	case "t":
-		if c.Online() {
-			return m.ext(false, "adb", "-s", c.Serial, "shell")
+		if cc.Online() {
+			return m.ext(false, "adb", "-s", cc.Serial, "shell")
 		}
 	case "M":
 		return m.scrcpy()
@@ -338,7 +341,7 @@ func (m *Model) keySnap(s string) tea.Cmd {
 	}
 	e := m.emuTarget()
 	if s == "esc" || s == "h" || s == "left" {
-		m.setFocus(fEmu)
+		m.setFocus(fDev)
 		return nil
 	}
 	if e == nil {
@@ -394,10 +397,8 @@ func (m *Model) handleMouse(msg tea.MouseMsg) tea.Cmd {
 	R := m.rects
 	var cmd tea.Cmd
 	switch {
-	case R["emu"].in(ev.x, ev.y):
-		cmd = m.mouseList(ev, fEmu, R["emu"], &m.emuSel, m.emuTop, len(m.sc.Emus))
-	case R["conn"].in(ev.x, ev.y):
-		cmd = m.mouseList(ev, fConn, R["conn"], &m.connSel, m.connTop, len(m.sc.Conns))
+	case R["dev"].in(ev.x, ev.y):
+		cmd = m.mouseList(ev, fDev, R["dev"], &m.devSel, m.devTop, len(m.devices()))
 	case R["snap"].in(ev.x, ev.y):
 		cmd = m.mouseList(ev, fSnap, R["snap"], &m.snapSel, m.snapTop, len(m.snaps))
 	case R["main"].in(ev.x, ev.y):
@@ -445,7 +446,7 @@ func (m *Model) mouseMain(ev mouseEv, r rect) tea.Cmd {
 			return m.openContext(ev.x, ev.y, false)
 		}
 		if row == 0 {
-			m.clickMode(ev.x)
+			m.clickRoom(ev.x)
 		} else {
 			m.clickTab(ev.x)
 		}

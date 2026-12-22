@@ -15,9 +15,9 @@ func (m *Model) narrow() bool { return m.w < 90 }
 func (m *Model) mainOnly() bool { return m.zoom || (m.narrow() && m.focus == fMain) }
 
 func (m *Model) layout() map[string]rect {
-	bh := m.h - 1
+	bh := m.h - 2 // header + status bar
 	if m.mainOnly() {
-		return map[string]rect{"main": {0, 0, m.w, bh}}
+		return map[string]rect{"main": {0, 1, m.w, bh}}
 	}
 	lw := max(30, min(42, m.w*3/10))
 	if m.w < 100 {
@@ -39,26 +39,21 @@ func (m *Model) layout() map[string]rect {
 	if rest < 10 {
 		hostH, rest = 0, bh-snapH
 	}
-	emuH := rest * 55 / 100
-	connH := rest - emuH
-	logH := 0
-	switch {
-	case bh < 24 || m.logMode == 0:
-	case m.logMode == 1:
-		logH = 8
-	default:
-		logH = bh * 45 / 100
+	actW := 0
+	if m.activity && m.w >= 120 {
+		actW = 36
 	}
 	L := map[string]rect{
-		"emu": {0, 0, lw, emuH}, "conn": {0, emuH, lw, connH}, "snap": {0, emuH + connH, lw, snapH},
+		"dev":  {0, 1, lw, rest},
+		"snap": {0, 1 + rest, lw, snapH},
 	}
 	if hostH > 0 {
-		L["host"] = rect{0, emuH + connH + snapH, lw, hostH}
+		L["host"] = rect{0, 1 + rest + snapH, lw, hostH}
 	}
 	if !listsOnly {
-		L["main"] = rect{lw, 0, m.w - lw, bh - logH}
-		if logH > 0 {
-			L["log"] = rect{lw, bh - logH, m.w - lw, logH}
+		L["main"] = rect{lw, 1, m.w - lw - actW, bh}
+		if actW > 0 {
+			L["activity"] = rect{m.w - actW, 1, actW, bh}
 		}
 	}
 	return L
@@ -74,24 +69,29 @@ func (m *Model) View() string {
 	if m.mainOnly() {
 		lines = m.panelMain(L["main"])
 	} else {
-		left := m.panelEmus(L["emu"])
-		left = append(left, m.panelConns(L["conn"])...)
+		left := m.panelDevices(L["dev"])
 		left = append(left, m.panelSnaps(L["snap"])...)
 		if r, ok := L["host"]; ok {
 			left = append(left, m.panelHost(r)...)
 		}
 		if mr, ok := L["main"]; ok {
-			right := m.panelMain(mr)
-			if r, ok := L["log"]; ok {
-				right = append(right, m.panelLog(r)...)
+			lines = hjoin(left, m.panelMain(mr))
+			if ar, ok := L["activity"]; ok {
+				lines = hjoin(lines, m.panelActivity(ar))
 			}
-			lines = hjoin(left, right)
 		} else {
 			lines = left
 		}
 	}
+	lines = append([]string{m.headerBar(m.w)}, lines...)
 	for len(lines) < m.h-1 {
 		lines = append(lines, "")
+	}
+	if m.cmd != nil { // the command bar and its completions sit just above the status bar
+		cl := m.cmd.view(m.w)
+		for i := range cl {
+			lines[len(lines)-len(cl)+i] = cl[i]
+		}
 	}
 	lines = append(lines[:m.h-1], m.bar())
 	m.topBox = rect{}
@@ -112,6 +112,43 @@ func (m *Model) View() string {
 // ─────────────── list panels ───────────────
 
 type lrow struct{ plain, styled, right string }
+
+// headerBar is the one-line device context: state, name, serial, kind and live vitals from the last poll.
+func (m *Model) headerBar(w int) string {
+	t := m.tgt()
+	left := " " + sDim.Render("no device")
+	if t.valid() {
+		g, gs := m.glyph(t.state(), t.isEmu())
+		left = " " + sty(gs).Render(g) + " " + sBold.Render(t.name())
+		if st := t.state(); st != "" {
+			left += sty(gs).Render("  " + st)
+		}
+		if s := t.serial(); s != "" {
+			left += sDim.Render("  " + s)
+		}
+		kind := "adb"
+		if t.isEmu() {
+			kind = "emulator"
+		}
+		left += sDim.Render("  · " + kind)
+	}
+	right := ""
+	if st := m.stat(); st != nil {
+		if n := len(st.CPU); n > 0 {
+			right += fmt.Sprintf("  CPU %3.0f%%", st.CPU[n-1])
+		}
+		if st.MemTotal > 0 {
+			right += fmt.Sprintf("  MEM %3.0f%%", 100*float64(st.MemUsed)/float64(st.MemTotal))
+		}
+		if st.Bat != nil {
+			right += fmt.Sprintf("  BAT %d%%", st.Bat.Level)
+		}
+		if right != "" {
+			right += " "
+		}
+	}
+	return fit(left, w-sw(right)) + sDim.Render(right)
+}
 
 func listBody(rows []lrow, sel int, top *int, w, h int, focused bool) []string {
 	if sel >= *top+h {
@@ -162,19 +199,27 @@ func (m *Model) glyph(state string, emu bool) (string, string) {
 	return "◇", "err"
 }
 
-func (m *Model) panelEmus(r rect) []string {
+func (m *Model) panelDevices(r rect) []string {
 	var rows []lrow
-	for _, e := range m.sc.Emus {
-		g, st := m.glyph(e.State, true)
-		name := e.Name
-		if e.Custom {
-			name += " ★"
-		}
+	for _, d := range m.devices() {
+		g, st := m.glyph(d.state(), d.isEmu())
+		name := d.name()
 		nm := sty("")
-		if e.State == "stopped" {
+		if d.state() == "stopped" || d.state() == "saved" {
 			nm = sDim
 		}
-		right := e.Info.Short()
+		right := ""
+		if d.isEmu() {
+			if d.emu.Custom {
+				name += " ★"
+			}
+			right = d.emu.Info.Short()
+		} else {
+			right = d.conn.Transport
+			if d.conn.State != "device" && d.conn.State != "saved" {
+				right = d.conn.State
+			}
+		}
 		if sw(name)+sw(right)+5 > r.w-2 {
 			right = ""
 		}
@@ -182,60 +227,28 @@ func (m *Model) panelEmus(r rect) []string {
 	}
 	foot := ""
 	if len(rows) > 0 {
-		foot = fmt.Sprintf("%d of %d", m.emuSel+1, len(rows))
+		foot = fmt.Sprintf("%d of %d", min(m.devSel+1, len(rows)), len(rows))
 	} else if m.scanned {
-		rows = append(rows, lrow{" no AVDs — press n", sDim.Render(" no AVDs — press n"), ""})
+		rows = append(rows, lrow{" no devices — p pair · n new AVD", sDim.Render(" no devices — p pair · n new AVD"), ""})
 	} else {
 		rows = append(rows, lrow{" scanning…", sDim.Render(" scanning…"), ""})
 	}
-	sel := m.emuSel
-	if len(m.sc.Emus) == 0 {
+	sel := m.devSel
+	if len(m.devices()) == 0 {
 		sel = -1
 	}
-	title := sBold.Render("[1] Emulators")
-	if m.focus == fEmu {
-		title = sAccB.Render("[1] Emulators")
+	title := sBold.Render("[1] Devices")
+	if m.focus == fDev {
+		title = sAccB.Render("[1] Devices")
 	}
-	return box(title, listBody(rows, sel, &m.emuTop, r.w-2, r.h-2, m.focus == fEmu), r.w, r.h, m.focus == fEmu, foot)
-}
-
-func (m *Model) panelConns(r rect) []string {
-	var rows []lrow
-	for _, c := range m.sc.Conns {
-		g, st := m.glyph(c.State, false)
-		name := c.Name()
-		tr := c.Transport
-		if c.State != "device" && c.State != "saved" {
-			tr = c.State
-		}
-		nm := sty("")
-		if c.State == "saved" {
-			nm = sDim
-		}
-		rows = append(rows, lrow{" " + g + " " + name, " " + sty(st).Render(g) + " " + nm.Render(name), tr})
-	}
-	foot := ""
-	if len(rows) > 0 {
-		foot = fmt.Sprintf("%d of %d", m.connSel+1, len(rows))
-	} else {
-		rows = append(rows, lrow{" none — p pair · c connect", sDim.Render(" none — p pair · c connect"), ""})
-	}
-	sel := m.connSel
-	if len(m.sc.Conns) == 0 {
-		sel = -1
-	}
-	title := sBold.Render("[2] adb connections")
-	if m.focus == fConn {
-		title = sAccB.Render("[2] adb connections")
-	}
-	return box(title, listBody(rows, sel, &m.connTop, r.w-2, r.h-2, m.focus == fConn), r.w, r.h, m.focus == fConn, foot)
+	return box(title, listBody(rows, sel, &m.devTop, r.w-2, r.h-2, m.focus == fDev), r.w, r.h, m.focus == fDev, foot)
 }
 
 func (m *Model) panelSnaps(r rect) []string {
 	t := m.tgt()
-	title := "[3] AVD snapshots"
+	title := "[2] AVD snapshots"
 	var rows []lrow
-	if m.grp == gEmu && t.isEmu() {
+	if t.isEmu() {
 		title += " · " + t.emu.Name
 		for _, s := range m.snaps {
 			n := s.name
@@ -303,26 +316,31 @@ func (m *Model) panelHost(r rect) []string {
 	return box(sBold.Render("Host"), body, r.w, r.h, false, "")
 }
 
-func (m *Model) panelLog(r rect) []string {
+// panelActivity is the right rail: the newest command-log entries plus what is running now.
+func (m *Model) panelActivity(r rect) []string {
 	ents := core.CmdLog.Last(r.h - 2)
 	var body []string
 	for _, e := range ents {
 		st := map[string]string{"cmd": "bold", "ok": "ok", "err": "err", "info": "blue"}[e.Kind]
 		body = append(body, " "+sDim.Render(e.T.Format("15:04:05"))+" "+sty(st).Render(strings.ReplaceAll(e.Text, "\n", " ")))
 	}
-	return box(sBold.Render("Command log"), body, r.w, r.h, false, "")
+	foot := fmt.Sprintf("%d entries", len(ents))
+	if m.busy > 0 {
+		foot = fmt.Sprintf("%s %d working · %s", spinner(m.frame), m.busy, foot)
+	}
+	return box(sBold.Render("Activity"), body, r.w, r.h, false, foot)
 }
 
 func (m *Model) panelMain(r rect) []string {
 	tabs := m.curTabs()
 	cur := m.curIdx()
-	mi, lo, hi := m.modeRange()
+	mi, lo, hi := m.roomRange()
 	f := m.focus == fMain
 	// title row: modes
 	var sb strings.Builder
-	m.modeHits = nil
+	m.roomHits = nil
 	x := r.x + 3
-	for i, md := range m.modes[m.grp] {
+	for i, md := range m.rooms {
 		lbl := " " + md.name + " "
 		st := sDim
 		if i == mi {
@@ -332,9 +350,9 @@ func (m *Model) panelMain(r rect) []string {
 			}
 		}
 		sb.WriteString(st.Render(lbl))
-		m.modeHits = append(m.modeHits, [3]int{x, x + sw(lbl), i})
+		m.roomHits = append(m.roomHits, [3]int{x, x + sw(lbl), i})
 		x += sw(lbl)
-		if i < len(m.modes[m.grp])-1 {
+		if i < len(m.rooms)-1 {
 			sb.WriteString(sDim.Render("│"))
 			x++
 		}
@@ -344,7 +362,7 @@ func (m *Model) panelMain(r rect) []string {
 	} else if m.narrow() {
 		sb.WriteString(sDim.Render("  Esc: lists"))
 	} else if r.w > 90 {
-		sb.WriteString(sDim.Render("   { } mode · [ ] tab · . menu"))
+		sb.WriteString(sDim.Render("   { } room · [ ] tab · . menu"))
 	}
 	// first body row: tabs of the current mode
 	var tb strings.Builder
@@ -365,7 +383,7 @@ func (m *Model) panelMain(r rect) []string {
 		}
 	}
 	t := m.tgt()
-	foot := m.modes[m.grp][mi].name + " › " + tabs[cur].Name() // breadcrumb
+	foot := m.rooms[mi].name + " › " + tabs[cur].Name() // breadcrumb
 	if t.valid() {
 		kind := "adb"
 		if t.isEmu() {
@@ -383,10 +401,12 @@ func (m *Model) panelMain(r rect) []string {
 func (m *Model) bar() string {
 	var hs []hint
 	switch m.focus {
-	case fEmu:
-		hs = []hint{{"s", "start"}, {"x", "stop"}, {"r", "restart"}, {"c", "cold"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {"n", "new"}, {"d", "del"}, {"e", "edit"}, {":", "actions"}, {"?", "help"}}
-	case fConn:
-		hs = []hint{{"⏎", "open/connect"}, {"p", "QR pair"}, {"c", "connect"}, {"d", "disconnect"}, {"s", "save"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {":", "actions"}, {"?", "help"}}
+	case fDev:
+		if m.tgt().isEmu() {
+			hs = []hint{{"s", "start"}, {"x", "stop"}, {"r", "restart"}, {"c", "cold"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {"n", "new"}, {"d", "del"}, {"e", "edit"}, {":", "command"}, {"?", "help"}}
+		} else {
+			hs = []hint{{"⏎", "open/connect"}, {"p", "QR pair"}, {"c", "connect"}, {"d", "disconnect"}, {"s", "save"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {":", "command"}, {"?", "help"}}
+		}
 	case fSnap:
 		hs = []hint{{"⏎", "boot"}, {"l", "load live"}, {"n", "save new"}, {"d", "delete"}, {"Tab", "next"}, {"?", "help"}}
 	default:

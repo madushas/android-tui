@@ -153,7 +153,11 @@ func (t *toolsTab) buildRows(m *Model) []row {
 		if why := m.unmet(a.req); why != "" {
 			rows = append(rows, row{text: txt + "   — " + why, sty: sDim.Render(txt + "   — " + why), d: a})
 		} else {
-			rows = append(rows, row{text: txt, sty: txt, d: a})
+			sty := a.title
+			if a.key != "" {
+				sty += sDim.Render("   (" + a.key + ")")
+			}
+			rows = append(rows, row{text: txt, sty: sty, d: a})
 		}
 	}
 	return rows
@@ -164,10 +168,7 @@ func (t *toolsTab) Hints() []hint { return []hint{{"⏎", "run"}, {"/", "filter"
 func (t *toolsTab) View(m *Model, w, h int, focused bool) []string {
 	t.head = func(m *Model) string {
 		s := sDim.Render("toolbox for ") + sAccB.Render(orStr(m.tgt().name(), "—")) + sDim.Render("   dimmed = unavailable for the selected target")
-		if t.flt != "" {
-			s += sWarn.Render("   filter: " + t.flt)
-		}
-		return s
+		return s + filterChip(t.flt)
 	}
 	return t.viewRows(m, w, h, focused)
 }

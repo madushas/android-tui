@@ -35,9 +35,11 @@ if cmd=="emu":
     print("OK"); sys.exit(0)
 if cmd=="shell":
     script=" ".join(args[1:])
+    # Android's /data/local/tmp is writable on a device but not on the host: emulate it inside the fake device.
+    script=script.replace("/data/local/tmp/", os.environ["FAKE"]+"/tmp/")
     if "sys.boot_completed" in script and e:
         print("1" if time.time()>e["boot_at"] else "0"); sys.exit(0)
-    env=dict(os.environ); env["PATH"]=os.environ["FAKE"]+"/dev:"+env["PATH"]
+    env=dict(os.environ); env["PATH"]=os.environ["FAKE"]+"/dev:"+env["PATH"]; env["FAKE_SERIAL"]=serial or ""
     r=subprocess.run(["sh","-c",script],env=env); sys.exit(r.returncode)
 if cmd=="exec-out":
     import zlib, struct

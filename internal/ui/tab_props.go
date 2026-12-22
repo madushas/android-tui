@@ -54,7 +54,7 @@ func (p *propsTab) buildRows(m *Model) []row {
 }
 
 func (p *propsTab) Hints() []hint {
-	return []hint{{"/", "filter"}, {"⏎", "view"}, {"y", "copy value"}, {"c", "copy key=value"}, {"e", "setprop"}, {"s", "save all"}, {"r", "reload"}}
+	return []hint{{"/", "filter"}, {"⏎", "view"}, {"y", "copy value"}, {"Y", "copy key=value"}, {"e", "setprop"}, {"s", "save all"}, {"r", "reload"}}
 }
 func (p *propsTab) Footer() string {
 	return fmt.Sprintf("%d of %d", min(p.sel+1, len(p.rows)), len(p.rows))
@@ -71,7 +71,11 @@ func (p *propsTab) View(m *Model, w, h int, focused bool) []string {
 		}
 		return s
 	}
-	return p.viewRows(m, w, h, focused)
+	out := p.viewRows(m, w, h, focused)
+	if len(p.rows) == 0 {
+		out = append(out, emptyState("▢", "no properties match", "Esc clears the filter · r reloads")...)
+	}
+	return out
 }
 
 func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
@@ -91,7 +95,7 @@ func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		p.Reload()
 	case "s":
 		dir := core.Cfg.ShotDir
-		core.MkdirP(dir)
+		core.MkdirPrivate(dir)
 		f := filepath.Join(dir, fmt.Sprintf("props-%s-%s.txt", core.SafeName(m.tgt().name()), time.Now().Format("20060102-150405")))
 		var sb strings.Builder
 		for _, x := range p.items {
@@ -107,7 +111,7 @@ func (p *propsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		if kv != nil {
 			m.say(map[bool]string{true: "copied value", false: "no clipboard tool found"}[core.CopyText(kv.V)])
 		}
-	case "c":
+	case "Y":
 		if kv != nil {
 			m.say(map[bool]string{true: "copied", false: "no clipboard tool found"}[core.CopyText(kv.K+"="+kv.V)])
 		}

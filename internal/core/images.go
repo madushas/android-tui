@@ -244,9 +244,12 @@ func DeleteImage(rel string) (bool, string) {
 	if len(used) > 0 {
 		return false, "in use by: " + strings.Join(used, ", ")
 	}
-	if !strings.HasPrefix(rel, "system-images/") || strings.Count(rel, "/") < 3 {
+	root := filepath.Join(SDK, "system-images")
+	target := filepath.Join(SDK, filepath.FromSlash(rel))
+	r, err := filepath.Rel(root, target)
+	if err != nil || r == "." || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) || strings.Count(r, string(filepath.Separator)) < 2 {
 		return false, "refusing to delete outside system-images"
 	}
-	pruneEmpty(filepath.Join(SDK, rel))
+	pruneEmpty(target)
 	return true, "deleted " + rel
 }

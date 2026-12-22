@@ -196,32 +196,48 @@ func (c *chooseModal) view(w, h int) []string {
 	if c.sel >= c.top+rows {
 		c.top = c.sel - rows + 1
 	}
-	for r := 0; r < rows; r++ {
-		k := c.top + r
-		if k >= len(vis) {
+	if len(vis) == 0 {
+		base := len(body)
+		body = append(body, " "+sDim.Render(clipS("no matches — Esc clears filter", iw-1)))
+		for len(body) < base+rows {
 			body = append(body, "")
-			continue
 		}
-		i := vis[k]
-		pre := " "
-		if c.multi {
-			pre = " [ ] "
-			if c.marks[i] {
-				pre = " [x] "
+	} else {
+		for r := 0; r < rows; r++ {
+			k := c.top + r
+			if k >= len(vis) {
+				body = append(body, "")
+				continue
 			}
+			i := vis[k]
+			pre := " "
+			if c.multi {
+				pre = " [ ] "
+				if c.marks[i] {
+					pre = " [x] "
+				}
+			}
+			line := fit(clipS(pre+c.items[i].text, iw), iw)
+			switch {
+			case k == c.sel:
+				line = sSel.Render(line)
+			case c.items[i].dim:
+				line = sDim.Render(line)
+			}
+			body = append(body, line)
 		}
-		line := fit(clipS(pre+c.items[i].text, iw), iw)
-		switch {
-		case k == c.sel:
-			line = sSel.Render(line)
-		case c.items[i].dim:
-			line = sDim.Render(line)
-		}
-		body = append(body, line)
 	}
 	foot := fmt.Sprintf("%d/%d", min(c.sel+1, len(vis)), len(vis))
+	if len(vis) == 0 {
+		foot = "0/" + fmt.Sprint(len(c.items))
+	}
+	if len(vis) > rows {
+		foot = "↕ scroll · " + foot
+	}
 	if c.multi {
-		foot = "Space toggle · a all · " + foot
+		foot = "Space toggle · a all · / filter · " + foot
+	} else {
+		foot = "/ filter · " + foot
 	}
 	return frame(" "+c.title+" ", padAll(body, iw), iw+2, foot, false)
 }

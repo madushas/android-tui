@@ -49,6 +49,10 @@ func (a *appsTab) pull(m *Model) tea.Cmd {
 }
 
 func (a *appsTab) perms(m *Model, pkg string, sel int) tea.Cmd {
+	if !core.IsPackageName(pkg) {
+		m.say("unsafe package name from the device — refusing")
+		return nil
+	}
 	s := m.tgt().serial()
 	return m.job("permissions", false, func() cont {
 		r := core.Sh(s, "dumpsys package "+core.Quote(pkg), core.Opt{Timeout: 20 * time.Second})
@@ -89,7 +93,7 @@ func (a *appsTab) perms(m *Model, pkg string, sel int) tea.Cmd {
 					verb = "revoke"
 				}
 				return m.job(verb, false, func() cont {
-					rr := core.Sh(s, fmt.Sprintf("pm %s %s %s", verb, core.Quote(pkg), n), core.Opt{Timeout: 15 * time.Second})
+					rr := core.Sh(s, fmt.Sprintf("pm %s %s %s", verb, core.Quote(pkg), core.Quote(n)), core.Opt{Timeout: 15 * time.Second})
 					return func(m *Model) tea.Cmd {
 						if !rr.OK() {
 							m.report(false, n+": "+rr.Why())
@@ -105,6 +109,10 @@ func (a *appsTab) perms(m *Model, pkg string, sel int) tea.Cmd {
 }
 
 func (a *appsTab) more(m *Model, pkg string) {
+	if !core.IsPackageName(pkg) {
+		m.say("unsafe package name from the device — refusing")
+		return
+	}
 	q := core.Quote(pkg)
 	type opt struct {
 		t string
@@ -142,7 +150,7 @@ func (a *appsTab) more(m *Model, pkg string) {
 		{"Compile (speed) — faster startup", func() tea.Cmd { return m.adbDo("compile", "cmd package compile -m speed -f "+q, nil) }},
 		{"Trim caches of all apps", func() tea.Cmd { return m.adbDo("trim caches", "pm trim-caches 999G", nil) }},
 		{"Open Play Store page", func() tea.Cmd {
-			return m.adbDo("play store", "am start -a android.intent.action.VIEW -d market://details?id="+pkg, nil)
+			return m.adbDo("play store", "am start -a android.intent.action.VIEW -d "+core.Quote("market://details?id="+pkg), nil)
 		}},
 		{"Restore if removed (install-existing)", func() tea.Cmd {
 			return a.batch(m, "restored", "pm install-existing --user 0 {p}", "", false, true, []string{pkg})

@@ -1,3 +1,4 @@
 #!/bin/sh
 . "$(dirname "$0")/_kv"; F="$FAKE/props.tsv"
+case "${FAKE_SERIAL:-}" in emulator-*) [ -f "$FAKE/emu-props.tsv" ] && F="$FAKE/emu-props.tsv";; esac
 if [ -z "$1" ]; then awk -F'\t' '{print "["$1"]: ["$2"]"}' "$F" 2>/dev/null; else kv_get "$F" "$1" || echo; fi

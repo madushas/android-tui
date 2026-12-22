@@ -117,13 +117,13 @@ func (a *appsTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		a.sort = (a.sort + 1) % len(sorts)
 	case "r":
 		a.Reload()
-	case "i":
+	case "I":
 		return true, m.installAPK("")
 	case "U":
 		return true, m.installURL()
 	case "x":
 		d := filepath.Join(core.Cfg.ShotDir, fmt.Sprintf("packages-%s-%s.txt", core.SafeName(m.tgt().name()), time.Now().Format("20060102-150405")))
-		core.MkdirP(core.Cfg.ShotDir)
+		core.MkdirPrivate(core.Cfg.ShotDir)
 		var sb strings.Builder
 		for _, e := range vis {
 			sy := "user"

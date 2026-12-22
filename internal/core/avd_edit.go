@@ -33,7 +33,10 @@ func RenameAVD(o, nn string) (bool, string) {
 	if exists(filepath.Join(AVDHome, nn+".ini")) || exists(filepath.Join(AVDHome, nn+".avd")) {
 		return false, fmt.Sprintf("'%s' already exists", nn)
 	}
-	od := AVDDir(o)
+	od, err := SafeAVDDir(o)
+	if err != nil {
+		return false, err.Error()
+	}
 	nd := filepath.Join(filepath.Dir(od), nn+".avd")
 	if err := os.Rename(od, nd); err != nil {
 		return false, "rename failed: " + err.Error()
@@ -56,7 +59,10 @@ func CloneAVD(s, nn string, withSnaps bool) (bool, string) {
 	if exists(filepath.Join(AVDHome, nn+".ini")) || exists(filepath.Join(AVDHome, nn+".avd")) {
 		return false, fmt.Sprintf("'%s' already exists", nn)
 	}
-	od := AVDDir(s)
+	od, err := SafeAVDDir(s)
+	if err != nil {
+		return false, err.Error()
+	}
 	nd := filepath.Join(filepath.Dir(od), nn+".avd")
 	if r := Run([]string{"cp", "-a", "--reflink=auto", od, nd}, Opt{Timeout: time.Hour}); !r.OK() {
 		_ = os.RemoveAll(nd)
@@ -73,7 +79,11 @@ func CloneAVD(s, nn string, withSnaps bool) (bool, string) {
 }
 
 func WipeUserdataFiles(name string, deep bool) {
-	d := AVDDir(name)
+	d, err := SafeAVDDir(name)
+	if err != nil {
+		Logf("err", "%v", err)
+		return
+	}
 	_ = os.RemoveAll(filepath.Join(d, "snapshots"))
 	for _, pat := range []string{"userdata-qemu.img*", "cache.img*", "encryptionkey.img"} {
 		m, _ := filepath.Glob(filepath.Join(d, pat))
@@ -105,21 +115,35 @@ func SetImage(name, rel string) (bool, string) {
 		return false, "bad image path"
 	}
 	api, tag, abi := p[1], p[2], p[3]
-	_ = CopyFile(c, c+".emu-bak")
-	_ = IniSet(c, "image.sysdir.1", rel+"/")
-	_ = IniSet(c, "tag.id", tag)
-	_ = IniSet(c, "tag.display", TagDisplay(tag))
-	_ = IniSet(c, "abi.type", abi)
+	backup := c + ".emu-bak"
+	if err := CopyFile(c, backup); err != nil {
+		return false, "could not back up config.ini: " + err.Error()
+	}
+	fail := func(err error) (bool, string) {
+		_ = CopyFile(backup, c)
+		return false, "could not switch image (config.ini restored): " + err.Error()
+	}
 	arch := map[string]string{"arm64-v8a": "arm64", "armeabi-v7a": "arm"}[abi]
 	if arch == "" {
 		arch = abi
 	}
-	_ = IniSet(c, "hw.cpu.arch", arch)
-	_ = IniSet(c, "PlayStore.enabled", fmt.Sprint(strings.Contains(tag, "playstore")))
-	if n := strings.TrimPrefix(api, "android-"); regexp.MustCompile(`^\d+$`).MatchString(n) {
-		IniSetIf(c, "image.androidVersion.api", n)
+	writes := [][2]string{
+		{"image.sysdir.1", rel + "/"}, {"tag.id", tag}, {"tag.display", TagDisplay(tag)}, {"abi.type", abi},
+		{"hw.cpu.arch", arch}, {"PlayStore.enabled", fmt.Sprint(strings.Contains(tag, "playstore"))},
 	}
-	IniSetIf(filepath.Join(AVDHome, name+".ini"), "target", api)
+	if n := strings.TrimPrefix(api, "android-"); regexp.MustCompile(`^\d+$`).MatchString(n) && IniHas(c, "image.androidVersion.api") {
+		writes = append(writes, [2]string{"image.androidVersion.api", n})
+	}
+	for _, kv := range writes {
+		if err := IniSet(c, kv[0], kv[1]); err != nil {
+			return fail(err)
+		}
+	}
+	if ini := filepath.Join(AVDHome, name+".ini"); IniHas(ini, "target") {
+		if err := IniSet(ini, "target", api); err != nil {
+			return fail(err)
+		}
+	}
 	WipeUserdataFiles(name, true)
 	return true, fmt.Sprintf("%s now uses %s · %s · %s  (user data wiped; backup: config.ini.emu-bak)", name, api, tag, abi)
 }
@@ -164,11 +188,16 @@ func ApplyHW(name, key, val string) {
 	case "sdcard.size":
 		_ = IniSet(c, "hw.sdCard", "yes")
 	}
-	_ = os.RemoveAll(filepath.Join(AVDDir(name), "snapshots", "default_boot"))
+	if d, err := SafeAVDDir(name); err == nil {
+		_ = os.RemoveAll(filepath.Join(d, "snapshots", "default_boot"))
+	}
 }
 
 func DeleteAVD(name string) (bool, string) {
-	p := AVDDir(name)
+	p, err := SafeAVDDir(name)
+	if err != nil {
+		return false, err.Error()
+	}
 	if HaveAndroid {
 		if !Run([]string{"android", "emulator", "remove", name}, Opt{}).OK() {
 			Run([]string{"android", "emulator", "remove", "--force", name}, Opt{})

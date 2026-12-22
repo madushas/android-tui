@@ -22,6 +22,7 @@ type tweaksTab struct {
 	showAll bool
 	marks   map[string]bool
 	prof    *core.Profile
+	lw      int
 }
 
 func newTweaks() Tab {
@@ -88,6 +89,10 @@ func riskStyle(r string) lipglossStyle {
 func (t *tweaksTab) buildRows(m *Model) []row {
 	var rows []row
 	last := ""
+	titleW := 46
+	if t.lw > 0 {
+		titleW = max(24, min(46, t.lw-38))
+	}
 	for i := range t.items {
 		it := t.items[i]
 		if !it.OK && !t.showAll {
@@ -108,12 +113,12 @@ func (t *tweaksTab) buildRows(m *Model) []row {
 		if !it.OK {
 			g = "✗"
 		}
-		tag := it.Risk
+		suffix := ""
 		if it.Reboot {
-			tag += " · reboot"
+			suffix += " · reboot"
 		}
 		if it.Pack != "universal" {
-			tag += " · " + it.Pack
+			suffix += " · " + it.Pack
 		}
 		extra := ""
 		switch {
@@ -122,15 +127,20 @@ func (t *tweaksTab) buildRows(m *Model) []row {
 		case it.state == "preset" || (it.state != "on" && it.state != "off" && it.state != "action" && it.cur != ""):
 			extra = "now: " + it.cur
 		}
-		w := 46
-		plain := fmt.Sprintf("%s %s %s %s %s", mark, g, padR(clipS(it.Title, w), w), padR(tag, 22), extra)
-		gs := map[string]lipglossStyle{"on": sOKB, "partial": sWarn}[it.state]
+		title := padR(clipS(it.Title, titleW), titleW)
+		plainTag := padR(it.Risk+suffix, 22)
+		plain := fmt.Sprintf("%s %s %s %s %s", mark, g, title, plainTag, extra)
 		if !it.OK {
-			plain = fmt.Sprintf("%s %s %s %s", mark, g, padR(clipS(it.Title, w), w), "— "+extra)
+			plain = fmt.Sprintf("%s %s %s %s", mark, g, title, "— "+extra)
 			rows = append(rows, row{text: plain, sty: sDim.Render(plain), d: i})
 			continue
 		}
-		sty := sOKB.Render(mark) + " " + gs.Render(g) + " " + padR(clipS(it.Title, w), w) + " " + riskStyle(it.Risk).Render(padR(tag, 22)) + " " + sDim.Render(extra)
+		gs, knownGlyph := map[string]lipglossStyle{"on": sOKB, "partial": sWarn, "action": sAcc, "preset": sMag, "off": sDim, "unknown": sWarn}[it.state]
+		if !knownGlyph {
+			gs = sDim
+		}
+		sty := sOKB.Render(mark) + " " + gs.Render(g) + " " + title + " " +
+			riskStyle(it.Risk).Render(padR(it.Risk, 8)) + sDim.Render(padR(clipS(suffix, 14), 14)) + " " + sDim.Render(extra)
 		rows = append(rows, row{text: plain, sty: sty, d: i})
 	}
 	return rows
@@ -154,13 +164,14 @@ func (t *tweaksTab) Footer() string {
 			ok++
 		}
 	}
-	return fmt.Sprintf("%d applicable / %d", ok, n)
+	return fmt.Sprintf("%d applicable / %d · ● on ○ off ◐ partial", ok, n)
 }
 
 func (t *tweaksTab) View(m *Model, w, h int, focused bool) []string {
 	if o, ok := offline(m, w, h); ok {
 		return o
 	}
+	t.lw = w
 	p := m.profile()
 	t.head = func(m *Model) string {
 		if p == nil {
@@ -173,10 +184,7 @@ func (t *tweaksTab) View(m *Model, w, h int, focused bool) []string {
 		if t.loading {
 			s += sDim.Render("  " + spinner(m.frame))
 		}
-		if t.flt != "" {
-			s += sWarn.Render("   filter: " + t.flt)
-		}
-		return s
+		return s + filterChip(t.flt)
 	}
 	return t.viewRows(m, w, h, focused)
 }
@@ -266,6 +274,10 @@ func (t *tweaksTab) preview(m *Model, it *twRow, mode string) {
 
 func (t *tweaksTab) run(m *Model, it twRow, mode string) tea.Cmd {
 	p := m.profile()
+	if p == nil {
+		m.report(false, "the device disappeared before the change was applied")
+		return nil
+	}
 	title := it.Title
 	return m.job("apply "+title, false, func() cont {
 		core.EnsureBaseline(p)
@@ -299,17 +311,12 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 		m.say("still probing the device…")
 		return nil
 	}
-	confirmThen := func(mode string, danger bool) tea.Cmd {
-		var ops []string
-		for _, o := range it.Ops {
-			ops = append(ops, "  • "+opLine(o, ""))
-		}
-		msg := fmt.Sprintf("%s\n%s\nRisk: %s. Every change is journalled and can be reverted.\n%s", it.Title, it.Desc, it.Risk, strings.Join(ops, "\n"))
+	confirmThen := func(mode string) tea.Cmd {
 		if it.Risk == "safe" && !it.Action {
 			return t.run(m, it, mode)
 		}
-		m.confirm(msg, danger || it.Risk == "risky", func(m *Model) tea.Cmd { return t.run(m, it, mode) })
-		return nil
+		return m.planJob(it.Title, func() []core.PlanLine { return core.PlanTweak(p, it.Tweak, mode) },
+			func(m *Model) tea.Cmd { return t.run(m, it, mode) })
 	}
 	switch {
 	case it.Special == "home_picker":
@@ -353,7 +360,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 					return m.job("disable loggers", false, func() cont {
 						core.EnsureBaseline(p)
 						ok, fail, last := 0, 0, ""
-						group := fmt.Sprintf("loggers@%d", time.Now().Unix())
+						group := fmt.Sprintf("loggers@%d", time.Now().UnixNano())
 						for _, c := range plan {
 							e := core.ApplyOp(p, group, it.Title, core.Op{Kind: "prop", Key: c.Key}, c.New, false)
 							if e.Err != "" {
@@ -373,7 +380,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 			}
 		})
 	case it.Action:
-		return confirmThen("on", false)
+		return confirmThen("on")
 	case len(it.Presets) > 0:
 		var names []string
 		for _, pr := range it.Presets {
@@ -385,7 +392,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 		if it.state == "on" {
 			mode = "off"
 		}
-		return confirmThen(mode, false)
+		return confirmThen(mode)
 	}
 	return nil
 }
@@ -454,6 +461,10 @@ func (t *tweaksTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		}
 		m.confirm(fmt.Sprintf("Apply %d marked tweak(s)? Each is journalled and revertible.", len(batch)), false, func(m *Model) tea.Cmd {
 			p := m.profile()
+			if p == nil {
+				m.report(false, "the device disappeared before the change was applied")
+				return nil
+			}
 			return m.job("apply marked", false, func() cont {
 				core.EnsureBaseline(p)
 				bad := 0
