@@ -420,6 +420,22 @@ func TestLastGroupUndo(t *testing.T) {
 	}
 }
 
+// Revert-to-point undoes every live entry newer than the chosen journal entry.
+func TestRevertToPoint(t *testing.T) {
+	f, p := setup(t)
+	f.kv["settings/global/window_animation_scale"] = "1.0"
+	_ = ApplyOp(p, "g1", "one", Op{Kind: "setting", NS: "global", Key: "window_animation_scale"}, "0.5", false)
+	mid := LoadJournal()[0].ID
+	_ = ApplyOp(p, "g2", "two", Op{Kind: "setting", NS: "global", Key: "window_animation_scale"}, "0.1", false)
+	done, failed, _ := RevertToPoint(p.Serial, mid)
+	if done != 1 || failed != 0 {
+		t.Fatalf("revert-to-point: %d/%d", done, failed)
+	}
+	if f.kv["settings/global/window_animation_scale"] != "0.5" {
+		t.Fatalf("value: %q", f.kv["settings/global/window_animation_scale"])
+	}
+}
+
 func TestUsageFrecency(t *testing.T) {
 	old := DataDir
 	DataDir = t.TempDir()

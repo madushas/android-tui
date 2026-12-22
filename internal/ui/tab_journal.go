@@ -45,6 +45,7 @@ func (j *journalTab) buildRows(m *Model) []row {
 	if j.lw > 0 {
 		titleW = max(20, min(34, j.lw-30))
 	}
+	lastGroup := ""
 	for i, e := range j.es {
 		if !j.all && e.Serial != s {
 			continue
@@ -53,6 +54,10 @@ func (j *journalTab) buildRows(m *Model) []row {
 		if !j.match(e.Title + " " + text) {
 			continue
 		}
+		if lastGroup != "" && e.Group != lastGroup { // one separator between journal groups
+			rows = append(rows, hdrRow(""))
+		}
+		lastGroup = e.Group
 		mark, st := "✓", sOK
 		switch {
 		case e.Reverted:
@@ -74,7 +79,7 @@ func (j *journalTab) buildRows(m *Model) []row {
 }
 
 func (j *journalTab) Hints() []hint {
-	return []hint{{"⏎", "revert this"}, {"R", "REVERT ALL"}, {"a", "all devices"}, {"x", "export"}, {"r", "reload"}, {"/", "filter"}}
+	return []hint{{"⏎", "revert this"}, {"U", "revert to here"}, {"R", "REVERT ALL"}, {"a", "all devices"}, {"x", "export"}, {"r", "reload"}, {"/", "filter"}}
 }
 
 func (j *journalTab) Footer() string { return fmt.Sprintf("%d entries", len(j.rows)) }
@@ -134,6 +139,23 @@ func (j *journalTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 			return m.job("revert", false, func() cont {
 				ok, msg := core.RevertEntry(e)
 				return func(m *Model) tea.Cmd { m.report(ok, msg); j.t = time.Time{}; return m.refreshNow() }
+			})
+		})
+	case "U":
+		r := j.cur()
+		if r == nil {
+			return true, nil
+		}
+		e := j.es[r.d.(int)]
+		m.confirmTyped(fmt.Sprintf("Revert to this point?\n%s\nEverything newer on %s is rolled back, newest first.", e.Title, e.Serial), "revert", func(m *Model) tea.Cmd {
+			return m.job("revert to point", false, func() cont {
+				done, failed, msgs := core.RevertToPoint(e.Serial, e.ID)
+				return func(m *Model) tea.Cmd {
+					m.report(failed == 0, fmt.Sprintf("reverted %d change(s) to that point, %d failed %s", done, failed, strings.Join(msgs, "; ")))
+					j.t = time.Time{}
+					m.tabs["tweaks"].Reload()
+					return m.refreshNow()
+				}
 			})
 		})
 	case "R":

@@ -154,6 +154,35 @@ func markReverted(ids map[int64]bool) error {
 	return saveJournalLocked(es)
 }
 
+// RevertToPoint undoes every live entry of the device that comes after id in the journal, newest first.
+// It is the "restore the device to this point in time" action of the timeline.
+func RevertToPoint(serial string, id int64) (done, failed int, msgs []string) {
+	es := LoadJournal()
+	idx := -1
+	for i, e := range es {
+		if e.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return 0, 0, []string{"entry not found in the journal"}
+	}
+	for i := len(es) - 1; i > idx; i-- {
+		e := es[i]
+		if e.Serial != serial || e.Reverted || e.Irrev {
+			continue
+		}
+		if ok, m := RevertEntry(e); ok {
+			done++
+		} else {
+			failed++
+			msgs = append(msgs, e.Title+": "+m)
+		}
+	}
+	return
+}
+
 var idSeq int64
 
 // newID is unique per process even when called from several goroutines (atomic counter + clock).
