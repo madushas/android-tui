@@ -274,6 +274,10 @@ func (t *tweaksTab) preview(m *Model, it *twRow, mode string) {
 
 func (t *tweaksTab) run(m *Model, it twRow, mode string) tea.Cmd {
 	p := m.profile()
+	if p == nil {
+		m.report(false, "the device disappeared before the change was applied")
+		return nil
+	}
 	title := it.Title
 	return m.job("apply "+title, false, func() cont {
 		core.EnsureBaseline(p)
@@ -311,8 +315,8 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 		if it.Risk == "safe" && !it.Action {
 			return t.run(m, it, mode)
 		}
-		m.plan(it.Title, core.PlanTweak(p, it.Tweak, mode), func(m *Model) tea.Cmd { return t.run(m, it, mode) })
-		return nil
+		return m.planJob(it.Title, func() []core.PlanLine { return core.PlanTweak(p, it.Tweak, mode) },
+			func(m *Model) tea.Cmd { return t.run(m, it, mode) })
 	}
 	switch {
 	case it.Special == "home_picker":
@@ -457,6 +461,10 @@ func (t *tweaksTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {
 		}
 		m.confirm(fmt.Sprintf("Apply %d marked tweak(s)? Each is journalled and revertible.", len(batch)), false, func(m *Model) tea.Cmd {
 			p := m.profile()
+			if p == nil {
+				m.report(false, "the device disappeared before the change was applied")
+				return nil
+			}
 			return m.job("apply marked", false, func() cont {
 				core.EnsureBaseline(p)
 				bad := 0

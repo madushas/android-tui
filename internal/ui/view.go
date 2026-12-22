@@ -246,7 +246,7 @@ func (m *Model) panelDevices(r rect) []string {
 
 func (m *Model) panelSnaps(r rect) []string {
 	t := m.tgt()
-	title := "[3] AVD snapshots"
+	title := "[2] AVD snapshots"
 	var rows []lrow
 	if t.isEmu() {
 		title += " · " + t.emu.Name
@@ -362,7 +362,7 @@ func (m *Model) panelMain(r rect) []string {
 	} else if m.narrow() {
 		sb.WriteString(sDim.Render("  Esc: lists"))
 	} else if r.w > 90 {
-		sb.WriteString(sDim.Render("   { } mode · [ ] tab · . menu"))
+		sb.WriteString(sDim.Render("   { } room · [ ] tab · . menu"))
 	}
 	// first body row: tabs of the current mode
 	var tb strings.Builder

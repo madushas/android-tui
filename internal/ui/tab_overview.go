@@ -109,7 +109,7 @@ func (o *overviewTab) steps(m *Model, pr *core.Profile, st *core.DevStats) []das
 		}
 	}
 	if c := m.tgt().conn; c != nil && c.Transport == "usb" && pr.SDK >= 30 {
-		ss = append(ss, dashStep{"", "Wireless debugging is available (Android 11+): Connect mode › pair by QR to drop the cable", false})
+		ss = append(ss, dashStep{"", "Wireless debugging is available (Android 11+): Host room › pair by QR to drop the cable", false})
 	}
 	if m.upd > 0 {
 		ss = append(ss, dashStep{"", fmt.Sprintf("%d Android SDK update(s) available — palette › SDK updates & maintenance", m.upd), false})
@@ -254,7 +254,7 @@ func (o *overviewTab) build(m *Model, w, h int, focused bool) []string {
 		}
 		L.blank()
 	case t.conn != nil && t.conn.State == "saved":
-		L.add(sDim.Render("Saved connection — press Enter in the connections panel to connect."))
+		L.add(sDim.Render("Saved connection — press Enter in the devices panel to connect."))
 		L.blank()
 	}
 	if t.isEmu() && len(L.out)+4 < h {

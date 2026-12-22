@@ -188,7 +188,9 @@ func ApplyHW(name, key, val string) {
 	case "sdcard.size":
 		_ = IniSet(c, "hw.sdCard", "yes")
 	}
-	_ = os.RemoveAll(filepath.Join(AVDDir(name), "snapshots", "default_boot"))
+	if d, err := SafeAVDDir(name); err == nil {
+		_ = os.RemoveAll(filepath.Join(d, "snapshots", "default_boot"))
+	}
 }
 
 func DeleteAVD(name string) (bool, string) {

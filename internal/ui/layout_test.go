@@ -32,6 +32,18 @@ func TestHeaderBarAndLayout(t *testing.T) {
 	}
 }
 
+// Pane titles and hints name the keys that actually work.
+func TestPaneTitlesMatchKeys(t *testing.T) {
+	m := New()
+	m.w, m.h = 140, 40
+	if got := strings.Join(m.panelSnaps(rect{0, 0, 40, 8}), "\n"); !strings.Contains(got, "[2] AVD snapshots") {
+		t.Fatalf("snapshot pane title should name key 2: %q", got)
+	}
+	if got := strings.Join(m.panelMain(rect{42, 1, 98, 30}), "\n"); !strings.Contains(got, "{ } room") {
+		t.Fatalf("main panel hint should say room: %q", got)
+	}
+}
+
 // The activity rail is a wide-terminal right column, toggled with L and hidden when narrow.
 func TestActivityRail(t *testing.T) {
 	m := New()

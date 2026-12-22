@@ -12,7 +12,7 @@ const introText = ` Welcome to android-tui — emulators, devices and safe optim
 
  MOVE        1 / 2 / 3  focus devices · AVD snapshots · main panel          → or l  enter the main panel      Esc  back
  ROOMS       { }  switch room: Monitor · Manage · Optimize · Tools · Host   [ ]  switch tab inside the room
- EVERYWHERE  :  or Ctrl-P  action palette (fuzzy search, remembers what you use)      ?  full help      q  quit
+ EVERYWHERE  :  command bar · Ctrl-P  action palette (fuzzy search, remembers what you use)      ?  full help      q  quit
  UNDO        Ctrl-Z  undo the last change on the selected device
 
  SAFE BY DESIGN

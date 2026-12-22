@@ -192,16 +192,17 @@ func (d *debloatTab) batch(m *Model, verb, state string, ents []core.DebloatEntr
 	for _, e := range ents {
 		risky = risky || e.Risk == "risky"
 	}
-	var lines []core.PlanLine
-	for _, e := range ents {
-		lines = append(lines, core.PlanOp(p.Serial, core.Op{Kind: "pkg", Pkg: e.Pkg}, state, false))
-	}
 	title := fmt.Sprintf("%s %d package(s)", strings.Title(verb), len(ents)) //nolint:staticcheck
 	if risky {
 		title += " · risky"
 	}
-	m.plan(title, lines, run)
-	return nil
+	return m.planJob(title, func() []core.PlanLine {
+		var lines []core.PlanLine
+		for _, e := range ents {
+			lines = append(lines, core.PlanOp(p.Serial, core.Op{Kind: "pkg", Pkg: e.Pkg}, state, false))
+		}
+		return lines
+	}, run)
 }
 
 func (d *debloatTab) Key(m *Model, k tea.KeyMsg) (bool, tea.Cmd) {

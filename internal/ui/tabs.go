@@ -106,12 +106,12 @@ func offlineHelp(t target, adbOK bool) []string {
 				"Last resort: adb kill-server && adb start-server"}
 		case "saved":
 			return []string{t.name() + " is a saved connection (not connected).",
-				"Select it in the connections panel (press 2) and press Enter to connect."}
+				"Select it in the devices panel (press 1) and press Enter to connect."}
 		}
 		return []string{t.name() + " is " + t.state() + "."}
 	}
 	return []string{"No target selected.",
-		"Press 1 to pick an emulator or 2 to pick an adb connection.",
+		"Press 1 to pick a device (emulator or adb connection).",
 		"No device yet? Plug in a phone with USB debugging on, or pair by QR (Android 11+) in the Host room.",
 		"No emulator yet? Press 1, then n to create an AVD."}
 }

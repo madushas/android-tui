@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -71,6 +72,22 @@ func TestOfflineHelp(t *testing.T) {
 				t.Errorf("%v: missing %q in:\n%s", c.t.state(), w, txt)
 			}
 		}
+	}
+}
+
+// Guidance must point at the current keys: one device list, snapshots on 2, the command bar on :
+func TestGuidanceMatchesKeys(t *testing.T) {
+	for _, tc := range []target{{}, {conn: &core.Conn{Serial: "X1", State: "saved"}}} {
+		txt := strings.Join(offlineHelp(tc, true), "\n")
+		if strings.Contains(txt, "press 2") || strings.Contains(txt, "2 to pick") {
+			t.Fatalf("stale key guidance:\n%s", txt)
+		}
+	}
+	if !strings.Contains(strings.Join(offlineHelp(target{conn: &core.Conn{Serial: "X1", State: "saved"}}, true), "\n"), "devices panel") {
+		t.Fatal("saved connection guidance should point at the devices panel")
+	}
+	if !strings.Contains(introText, "command bar") {
+		t.Fatal("intro should mention the : command bar")
 	}
 }
 
@@ -215,7 +232,7 @@ func TestPlanModalApplies(t *testing.T) {
 	}
 }
 
-// Activating a non-safe tweak shows its plan instead of applying immediately.
+// Activating a non-safe tweak builds its plan off the UI goroutine, then shows it instead of applying.
 func TestTweakActivateShowsPlan(t *testing.T) {
 	old := core.Exec
 	core.Exec = func(serial, script string, root bool) core.Res { return core.Res{} }
@@ -229,12 +246,77 @@ func TestTweakActivateShowsPlan(t *testing.T) {
 		Ops: []core.Op{{Kind: "setting", NS: "global", Key: "k", On: "1"}}}}}}
 	tw.rows = []row{{text: "Risky thing", d: 0}}
 	tw.sel = 0
-	tw.Key(m, runeKey("enter"))
+	_, cmd := tw.Key(m, runeKey("enter"))
+	if cmd == nil || len(m.modals) != 0 {
+		t.Fatalf("the plan must be built in the background: cmd=%v modals=%d", cmd != nil, len(m.modals))
+	}
+	m.Update(cmd())
 	if len(m.modals) != 1 {
 		t.Fatalf("modals: %d", len(m.modals))
 	}
 	if _, ok := m.modals[0].(*planModal); !ok {
 		t.Fatalf("modal: %T", m.modals[0])
+	}
+}
+
+// A device that disappears while a plan is open must be reported, not dereferenced.
+func TestPlanSurvivesDeviceDisappearing(t *testing.T) {
+	old := core.Exec
+	core.Exec = func(serial, script string, root bool) core.Res { return core.Res{} }
+	defer func() { core.Exec = old }()
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E", State: "running", Serial: "TEST-DEVICE-001"}}
+	m.devSel = 0
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001"}
+	tw := newTweaks().(*tweaksTab)
+	tw.items = []twRow{{CatalogTweak: core.CatalogTweak{OK: true, Tweak: core.Tweak{ID: "x", Title: "Risky thing", Risk: "caution",
+		Ops: []core.Op{{Kind: "setting", NS: "global", Key: "k", On: "1"}}}}}}
+	tw.rows = []row{{text: "Risky thing", d: 0}}
+	tw.sel = 0
+	_, cmd := tw.Key(m, runeKey("enter"))
+	m.Update(cmd())                       // the plan modal
+	delete(m.profiles, "TEST-DEVICE-001") // unplugged while the plan is open
+	if cmd := m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil {
+		m.Update(cmd()) // the apply job must not panic on the missing profile
+	}
+	if !strings.Contains(m.toast, "disappeared") {
+		t.Fatalf("expected a device-gone report, toast %q", m.toast)
+	}
+
+	// the marked batch has the same guard
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001"}
+	tw.marks["x"] = true
+	_, cmd = tw.Key(m, runeKey("A"))
+	delete(m.profiles, "TEST-DEVICE-001")
+	if cmd := m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil {
+		m.Update(cmd())
+	}
+	if !strings.Contains(m.toast, "disappeared") {
+		t.Fatalf("batch: expected a device-gone report, toast %q", m.toast)
+	}
+}
+
+// A plan taller than the screen scrolls instead of losing its footer and lines.
+func TestPlanModalScrolls(t *testing.T) {
+	m := New()
+	var lines []core.PlanLine
+	for i := 0; i < 30; i++ {
+		lines = append(lines, core.PlanLine{Command: fmt.Sprintf("settings put global k%d %d", i, i), Current: "0", Next: "1", Exists: true, Reversible: true})
+	}
+	m.plan("long", lines, nil)
+	out := m.modals[0].view(80, 14)
+	if len(out) > 14 {
+		t.Fatalf("plan taller than the terminal: %d lines", len(out))
+	}
+	before := strings.Join(out, "\n")
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyPgDown})
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyPgDown})
+	after := strings.Join(m.modals[0].view(80, 14), "\n")
+	if after == before {
+		t.Fatal("PgDn must scroll the plan")
+	}
+	if !strings.Contains(after, "Enter applies") {
+		t.Fatalf("footer must stay visible:\n%s", after)
 	}
 }
 
