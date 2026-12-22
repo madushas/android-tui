@@ -33,7 +33,10 @@ func RenameAVD(o, nn string) (bool, string) {
 	if exists(filepath.Join(AVDHome, nn+".ini")) || exists(filepath.Join(AVDHome, nn+".avd")) {
 		return false, fmt.Sprintf("'%s' already exists", nn)
 	}
-	od := AVDDir(o)
+	od, err := SafeAVDDir(o)
+	if err != nil {
+		return false, err.Error()
+	}
 	nd := filepath.Join(filepath.Dir(od), nn+".avd")
 	if err := os.Rename(od, nd); err != nil {
 		return false, "rename failed: " + err.Error()
@@ -56,7 +59,10 @@ func CloneAVD(s, nn string, withSnaps bool) (bool, string) {
 	if exists(filepath.Join(AVDHome, nn+".ini")) || exists(filepath.Join(AVDHome, nn+".avd")) {
 		return false, fmt.Sprintf("'%s' already exists", nn)
 	}
-	od := AVDDir(s)
+	od, err := SafeAVDDir(s)
+	if err != nil {
+		return false, err.Error()
+	}
 	nd := filepath.Join(filepath.Dir(od), nn+".avd")
 	if r := Run([]string{"cp", "-a", "--reflink=auto", od, nd}, Opt{Timeout: time.Hour}); !r.OK() {
 		_ = os.RemoveAll(nd)
@@ -73,7 +79,11 @@ func CloneAVD(s, nn string, withSnaps bool) (bool, string) {
 }
 
 func WipeUserdataFiles(name string, deep bool) {
-	d := AVDDir(name)
+	d, err := SafeAVDDir(name)
+	if err != nil {
+		Logf("err", "%v", err)
+		return
+	}
 	_ = os.RemoveAll(filepath.Join(d, "snapshots"))
 	for _, pat := range []string{"userdata-qemu.img*", "cache.img*", "encryptionkey.img"} {
 		m, _ := filepath.Glob(filepath.Join(d, pat))
@@ -182,7 +192,10 @@ func ApplyHW(name, key, val string) {
 }
 
 func DeleteAVD(name string) (bool, string) {
-	p := AVDDir(name)
+	p, err := SafeAVDDir(name)
+	if err != nil {
+		return false, err.Error()
+	}
 	if HaveAndroid {
 		if !Run([]string{"android", "emulator", "remove", name}, Opt{}).OK() {
 			Run([]string{"android", "emulator", "remove", "--force", name}, Opt{})
