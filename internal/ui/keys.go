@@ -10,48 +10,51 @@ import (
 	"github.com/madushas/android-tui/internal/core"
 )
 
-const helpText = `android-tui %s — Android device & emulator suite
+// globalKeys are the bindings that work everywhere, whatever has focus.
+var globalKeys = []hint{
+	{"Tab", "cycle panes"},
+	{"1/2/3", "devices · AVD snapshots · main panel"},
+	{"{ }", "switch room"},
+	{"[ ]", "switch tab"},
+	{"→/l", "enter the main panel"},
+	{"Z", "zoom the main panel"},
+	{"Esc", "back"},
+	{"j/k", "move"},
+	{"g/G", "top / bottom"},
+	{"/", "filter"},
+	{"r", "reload"},
+	{"Enter", "activate"},
+	{":", "command bar"},
+	{"Ctrl-P", "action palette"},
+	{"Ctrl-Z", "undo the last change"},
+	{"F5/Ctrl-R", "refresh"},
+	{"L", "activity rail on/off"},
+	{"q", "quit"},
+}
 
- LAYOUT      [1] devices (emulators + adb connections)   [2] AVD snapshots   [3] main panel   Host   Command log
-             The main panel follows the selected device; the Host room manages AVDs, system images and connections.
- PANELS      Tab / Shift-Tab cycle · 1 devices · 2 AVD snapshots · 3 main panel · →/l into the main panel · Z zoom main panel · Esc back
-             { } switch room · [ ] switch tab inside the room · L activity rail on/off · F5 / Ctrl-R refresh
- LISTS       j/k or ↑/↓ move · PgUp/PgDn page · g/G or Home/End top/bottom · / filter · r reload · Enter activate · Esc back
- MOUSE       click select · double-click = Enter · right-click, . or Ctrl-O = context menu on any list or tab · wheel scrolls · click modes/tabs
- ROOMS       Monitor [Overview Props System Diff] · Manage [Apps Procs Files Screen] · Optimize [Tweaks Debloat Control Journal]
-             Tools [Logcat Shell Tools] · Host [AVD Images Connect]. { } remembers the last tab used in each room.
- EVERYWHERE  : or Ctrl-P action palette (type to filter) · ? help · q quit
-
- EMULATORS   s/Enter start · x stop · r restart · c cold boot · H headless · W wipe data · n new · d delete · R rename · C clone
-             e edit hardware (AVD tab) · E edit config.ini · i change image · F launch flags · o emulator log
-             S screenshot · I install APK · t adb shell · M scrcpy · u SDK updates · D doctor
- CONNECTIONS Enter open/connect · p pair with QR (Android 11+) · c connect host:port · a save · d disconnect/remove
-             S screenshot · I install APK · t adb shell · M scrcpy
- SNAPSHOTS   Enter boot from snapshot · l load into the running emulator (no restart) · n save new · d delete
-
- OVERVIEW    live CPU / memory / network / battery / disk graphs + device & AVD facts
- AVD         hardware, system image, launch flags — Enter edits a field inline
- APPS        package manager: Space marks (a = all) → batch launch/stop/clear/uninstall/disable/enable/pull · p permission toggles
-             m more (standby bucket, doze, appops, compile…) · f scope user/system/enabled/disabled/removed/all · s sort · x export
-             I install APK · U install from URL · Enter on a 'removed' system app restores it · l logcat for the app · / filter
- FILES       Enter/l open · h up · P pull · u push (Tab completes) · v view · n new folder · d delete · R rename · c go to path · y copy path
- PROPS       / filter · y copy value · Y copy key=value · e setprop · s save all
- LOGCAT      v d i w e min level · / regex filter · p pause · c clear · a one app · s save · r restart · G follow · Enter full line
- SHELL       runs adb shell <cmd> · ↑/↓ history · Ctrl-T real shell · Ctrl-L clear · Ctrl-N/B change tab (in this mode) · Esc back
- ROOT AVD     power users: palette › "Root AVD with rootAVD…" (needs your own copy of the third-party rootAVD script: set ROOTAVD in the config)
- OPTIMIZE    TWEAKS Enter apply/preview · Space mark · A apply marked · DEBLOAT d disable (snapshot first) · e restore · c community lists · JOURNAL Enter revert · R revert all
-             PROCS o sort · x kill -9 · S force-stop · d disable app · b bucket · w un-whitelist doze · c cancel jobs · l logcat
-             every change is journalled with the value it replaced, and an 'auto' settings snapshot is taken before the first change
- CONTROL     dark mode, Wi-Fi, airplane, proxy, density/size, animations, battery, GPS, SMS, calls, developer options
- TOOLS       the whole palette as a grouped toolbox
- SYSTEM      m cycles: Android settings editor · processes (x kills) · dumpsys services
- IMAGES      installed images (official + custom ROMs) · official downloads · /e/OS builds · import .zip/URL/folder · n new AVD
- CONNECT     devices, mDNS discovery, QR/code pairing, connect by IP, LAN scan, USB→Wi-Fi, saved connections, remote adb server
-
- Every adb command android-tui runs appears in the Command log. Config: android-tui config (bash syntax; v1/v2 settings still honoured).`
+// helpLines is the keyboard reference, generated from the rooms and each tab's own hints so it cannot drift.
+func (m *Model) helpLines() []string {
+	out := []string{fmt.Sprintf("android-tui %s — Android device & emulator suite", core.Version), "", "Global"}
+	for _, h := range globalKeys {
+		out = append(out, fmt.Sprintf("  %-12s %s", h.k, h.l))
+	}
+	out = append(out, "", "Mouse", "  click selects · double-click = Enter · right-click / . / Ctrl-O = context menu · wheel scrolls")
+	for _, rd := range m.rooms {
+		out = append(out, "", rd.name)
+		for _, id := range rd.ids {
+			tb := m.tabs[id]
+			out = append(out, "  "+tb.Name())
+			for _, h := range tb.Hints() {
+				out = append(out, fmt.Sprintf("    %-12s %s", h.k, h.l))
+			}
+		}
+	}
+	out = append(out, "", "Every adb command android-tui runs appears in the Activity rail. Config: android-tui config")
+	return out
+}
 
 func (m *Model) showHelp() {
-	m.push(newViewer("Help", strings.Split(fmt.Sprintf(helpText, core.Version), "\n")))
+	m.push(newViewer("Help", m.helpLines()))
 }
 
 func (m *Model) setFocus(f focusT) {

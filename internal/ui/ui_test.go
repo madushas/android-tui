@@ -176,6 +176,25 @@ func TestRoomOrder(t *testing.T) {
 	}
 }
 
+func TestHelpCoversEveryHint(t *testing.T) {
+	m := New()
+	help := strings.Join(m.helpLines(), "\n")
+	for _, room := range m.rooms {
+		if !strings.Contains(help, room.name) {
+			t.Fatalf("help misses room %q", room.name)
+		}
+	}
+	for _, tb := range m.tabs {
+		for _, h := range tb.Hints() {
+			for _, k := range strings.Split(h.k, "/") {
+				if k = strings.TrimSpace(k); k != "" && !strings.Contains(help, k) {
+					t.Fatalf("%s: help misses key %q", tb.id(), k)
+				}
+			}
+		}
+	}
+}
+
 func TestUnifiedDeviceSelection(t *testing.T) {
 	m := New()
 	m.sc.Emus = []core.Emu{{Name: "E1", State: "stopped"}}
