@@ -16,7 +16,7 @@ func New() *Model {
 	adbOK := core.Which("adb")
 	m := &Model{stats: map[string]*core.DevStats{}, info: map[string]map[string]string{}, infoLoading: map[string]bool{},
 		profiles: map[string]*core.Profile{}, profLoading: map[string]bool{},
-		rects: map[string]rect{}, logMode: 1, focus: fDev, selChanged: time.Now(), haveAdb: adbOK}
+		rects: map[string]rect{}, activity: true, focus: fDev, selChanged: time.Now(), haveAdb: adbOK}
 	m.tabs = map[string]Tab{}
 	for _, t := range []Tab{newOverview(), newAVD(), newApps(), newFiles(), newProps(), newLogcat(), newShell(), newControl(), newTweaks(), newDebloat(), newProcs(), newScreen(), newDiff(), newJournal(), newTools(), newSystem(), newImages(), newConnect()} {
 		m.tabs[t.id()] = t

@@ -31,3 +31,21 @@ func TestHeaderBarAndLayout(t *testing.T) {
 		t.Fatalf("empty header: %q", h)
 	}
 }
+
+// The activity rail is a wide-terminal right column, toggled with L and hidden when narrow.
+func TestActivityRail(t *testing.T) {
+	m := New()
+	m.w, m.h = 140, 40
+	if L := m.layout(); L["activity"].w == 0 {
+		t.Fatalf("wide terminal: activity rail expected, got %+v", L)
+	}
+	m.handleKey(runeKey("L")) // toggle
+	if L := m.layout(); L["activity"].w != 0 {
+		t.Fatalf("toggled off: %+v", L)
+	}
+	m.handleKey(runeKey("L"))
+	m.w = 100 // too narrow: the rail hides instead of squeezing the workspace
+	if L := m.layout(); L["activity"].w != 0 {
+		t.Fatalf("narrow: %+v", L)
+	}
+}

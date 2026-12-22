@@ -39,13 +39,9 @@ func (m *Model) layout() map[string]rect {
 	if rest < 10 {
 		hostH, rest = 0, bh-snapH
 	}
-	logH := 0
-	switch {
-	case bh < 24 || m.logMode == 0:
-	case m.logMode == 1:
-		logH = 8
-	default:
-		logH = bh * 45 / 100
+	actW := 0
+	if m.activity && m.w >= 120 {
+		actW = 36
 	}
 	L := map[string]rect{
 		"dev":  {0, 1, lw, rest},
@@ -55,9 +51,9 @@ func (m *Model) layout() map[string]rect {
 		L["host"] = rect{0, 1 + rest + snapH, lw, hostH}
 	}
 	if !listsOnly {
-		L["main"] = rect{lw, 1, m.w - lw, bh - logH}
-		if logH > 0 {
-			L["log"] = rect{lw, 1 + bh - logH, m.w - lw, logH}
+		L["main"] = rect{lw, 1, m.w - lw - actW, bh}
+		if actW > 0 {
+			L["activity"] = rect{m.w - actW, 1, actW, bh}
 		}
 	}
 	return L
@@ -79,11 +75,10 @@ func (m *Model) View() string {
 			left = append(left, m.panelHost(r)...)
 		}
 		if mr, ok := L["main"]; ok {
-			right := m.panelMain(mr)
-			if r, ok := L["log"]; ok {
-				right = append(right, m.panelLog(r)...)
+			lines = hjoin(left, m.panelMain(mr))
+			if ar, ok := L["activity"]; ok {
+				lines = hjoin(lines, m.panelActivity(ar))
 			}
-			lines = hjoin(left, right)
 		} else {
 			lines = left
 		}
@@ -315,14 +310,19 @@ func (m *Model) panelHost(r rect) []string {
 	return box(sBold.Render("Host"), body, r.w, r.h, false, "")
 }
 
-func (m *Model) panelLog(r rect) []string {
+// panelActivity is the right rail: the newest command-log entries plus what is running now.
+func (m *Model) panelActivity(r rect) []string {
 	ents := core.CmdLog.Last(r.h - 2)
 	var body []string
 	for _, e := range ents {
 		st := map[string]string{"cmd": "bold", "ok": "ok", "err": "err", "info": "blue"}[e.Kind]
 		body = append(body, " "+sDim.Render(e.T.Format("15:04:05"))+" "+sty(st).Render(strings.ReplaceAll(e.Text, "\n", " ")))
 	}
-	return box(sBold.Render("Command log"), body, r.w, r.h, false, "")
+	foot := fmt.Sprintf("%d entries", len(ents))
+	if m.busy > 0 {
+		foot = fmt.Sprintf("%s %d working · %s", spinner(m.frame), m.busy, foot)
+	}
+	return box(sBold.Render("Activity"), body, r.w, r.h, false, foot)
 }
 
 func (m *Model) panelMain(r rect) []string {

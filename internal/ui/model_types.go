@@ -122,13 +122,13 @@ type Model struct {
 	tabs             map[string]Tab
 	order            []string
 
-	modals  []modal
-	toast   string
-	toastK  string
-	until   time.Time
-	busy    int
-	frame   int
-	logMode int
+	modals   []modal
+	toast    string
+	toastK   string
+	until    time.Time
+	busy     int
+	frame    int
+	activity bool
 
 	stats       map[string]*core.DevStats
 	info        map[string]map[string]string

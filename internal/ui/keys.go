@@ -15,7 +15,7 @@ const helpText = `android-tui %s — Android device & emulator suite
  LAYOUT      [1] devices (emulators + adb connections)   [2] AVD snapshots   [3] main panel   Host   Command log
              The main panel follows the selected device; the Host room manages AVDs, system images and connections.
  PANELS      Tab / Shift-Tab cycle · 1 devices · 2 AVD snapshots · 3 main panel · →/l into the main panel · Z zoom main panel · Esc back
-             { } switch room · [ ] switch tab inside the room · L cycle command log (normal/large/hidden) · F5 / Ctrl-R refresh
+             { } switch room · [ ] switch tab inside the room · L activity rail on/off · F5 / Ctrl-R refresh
  LISTS       j/k or ↑/↓ move · PgUp/PgDn page · g/G or Home/End top/bottom · / filter · r reload · Enter activate · Esc back
  MOUSE       click select · double-click = Enter · right-click, . or Ctrl-O = context menu on any list or tab · wheel scrolls · click modes/tabs
  ROOMS       Monitor [Overview Props System Diff] · Manage [Apps Procs Files Screen] · Optimize [Tweaks Debloat Control Journal]
@@ -162,7 +162,7 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			m.switchRoom(1)
 			return nil
 		case "L":
-			m.logMode = (m.logMode + 1) % 3
+			m.activity = !m.activity
 			return nil
 		case "f5", "ctrl+r":
 			m.tab().Reload()
