@@ -286,7 +286,7 @@ func TestPlanSurvivesDeviceDisappearing(t *testing.T) {
 	// the marked batch has the same guard
 	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001"}
 	tw.marks["x"] = true
-	_, cmd = tw.Key(m, runeKey("A"))
+	_, _ = tw.Key(m, runeKey("A")) // only the pushed confirmation matters here
 	delete(m.profiles, "TEST-DEVICE-001")
 	if cmd := m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter}); cmd != nil {
 		m.Update(cmd())

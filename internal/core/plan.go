@@ -19,7 +19,7 @@ func PlanOp(serial string, o Op, val string, unset bool) PlanLine {
 		cmd, next = o.unsetScript(serial), ""
 	}
 	return PlanLine{Op: o, Command: cmd, Current: cur, Exists: ex, Next: next,
-		Reversible: !(o.Kind == "cleanup" || (o.Kind == "shell" && o.Undo == ""))}
+		Reversible: o.Kind != "cleanup" && (o.Kind != "shell" || o.Undo != "")}
 }
 
 // PlanTweak is the plan of applying a tweak in a mode ("on", "off" or a preset value).
