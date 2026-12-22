@@ -195,6 +195,49 @@ func TestHelpCoversEveryHint(t *testing.T) {
 	}
 }
 
+// A plan modal applies only on Enter.
+func TestPlanModalApplies(t *testing.T) {
+	m := New()
+	ran := false
+	line := core.PlanLine{Command: "settings put global x 1", Current: "0", Next: "1", Exists: true, Reversible: true}
+	m.plan("probe", []core.PlanLine{line}, func(m *Model) tea.Cmd { ran = true; return nil })
+	if len(m.modals) != 1 {
+		t.Fatalf("modals: %d", len(m.modals))
+	}
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyEsc})
+	if ran || len(m.modals) != 0 {
+		t.Fatal("Esc must cancel without running")
+	}
+	m.plan("probe", []core.PlanLine{line}, func(m *Model) tea.Cmd { ran = true; return nil })
+	m.modalMsg(tea.KeyMsg{Type: tea.KeyEnter})
+	if !ran {
+		t.Fatal("Enter must run the planned change")
+	}
+}
+
+// Activating a non-safe tweak shows its plan instead of applying immediately.
+func TestTweakActivateShowsPlan(t *testing.T) {
+	old := core.Exec
+	core.Exec = func(serial, script string, root bool) core.Res { return core.Res{} }
+	defer func() { core.Exec = old }()
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E", State: "running", Serial: "TEST-DEVICE-001"}}
+	m.devSel = 0
+	m.profiles["TEST-DEVICE-001"] = &core.Profile{Serial: "TEST-DEVICE-001", Installed: map[string]bool{}}
+	tw := newTweaks().(*tweaksTab)
+	tw.items = []twRow{{CatalogTweak: core.CatalogTweak{OK: true, Tweak: core.Tweak{ID: "x", Title: "Risky thing", Risk: "caution",
+		Ops: []core.Op{{Kind: "setting", NS: "global", Key: "k", On: "1"}}}}}}
+	tw.rows = []row{{text: "Risky thing", d: 0}}
+	tw.sel = 0
+	tw.Key(m, runeKey("enter"))
+	if len(m.modals) != 1 {
+		t.Fatalf("modals: %d", len(m.modals))
+	}
+	if _, ok := m.modals[0].(*planModal); !ok {
+		t.Fatalf("modal: %T", m.modals[0])
+	}
+}
+
 func TestUnifiedDeviceSelection(t *testing.T) {
 	m := New()
 	m.sc.Emus = []core.Emu{{Name: "E1", State: "stopped"}}

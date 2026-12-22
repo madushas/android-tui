@@ -307,16 +307,11 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 		m.say("still probing the device…")
 		return nil
 	}
-	confirmThen := func(mode string, danger bool) tea.Cmd {
-		var ops []string
-		for _, o := range it.Ops {
-			ops = append(ops, "  • "+opLine(o, ""))
-		}
-		msg := fmt.Sprintf("%s\n%s\nRisk: %s. Every change is journalled and can be reverted.\n%s", it.Title, it.Desc, it.Risk, strings.Join(ops, "\n"))
+	confirmThen := func(mode string) tea.Cmd {
 		if it.Risk == "safe" && !it.Action {
 			return t.run(m, it, mode)
 		}
-		m.confirm(msg, danger || it.Risk == "risky", func(m *Model) tea.Cmd { return t.run(m, it, mode) })
+		m.plan(it.Title, core.PlanTweak(p, it.Tweak, mode), func(m *Model) tea.Cmd { return t.run(m, it, mode) })
 		return nil
 	}
 	switch {
@@ -381,7 +376,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 			}
 		})
 	case it.Action:
-		return confirmThen("on", false)
+		return confirmThen("on")
 	case len(it.Presets) > 0:
 		var names []string
 		for _, pr := range it.Presets {
@@ -393,7 +388,7 @@ func (t *tweaksTab) activate(m *Model, it twRow) tea.Cmd {
 		if it.state == "on" {
 			mode = "off"
 		}
-		return confirmThen(mode, false)
+		return confirmThen(mode)
 	}
 	return nil
 }

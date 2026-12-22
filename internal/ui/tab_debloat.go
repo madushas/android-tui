@@ -192,11 +192,15 @@ func (d *debloatTab) batch(m *Model, verb, state string, ents []core.DebloatEntr
 	for _, e := range ents {
 		risky = risky || e.Risk == "risky"
 	}
-	var names []string
+	var lines []core.PlanLine
 	for _, e := range ents {
-		names = append(names, e.Label+" ["+e.Risk+"]")
+		lines = append(lines, core.PlanOp(p.Serial, core.Op{Kind: "pkg", Pkg: e.Pkg}, state, false))
 	}
-	m.confirm(fmt.Sprintf("%s %d package(s)?\n%s\nA snapshot is saved first and every change is journalled.", strings.Title(verb), len(ents), strings.Join(names, ", ")), risky, run) //nolint:staticcheck
+	title := fmt.Sprintf("%s %d package(s)", strings.Title(verb), len(ents)) //nolint:staticcheck
+	if risky {
+		title += " · risky"
+	}
+	m.plan(title, lines, run)
 	return nil
 }
 

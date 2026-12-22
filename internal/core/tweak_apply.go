@@ -151,26 +151,29 @@ func RevertAll(serial string) (done, failed int, msgs []string) {
 
 func sub(s, v string) string { return strings.ReplaceAll(s, "{v}", v) }
 
+// modeVal resolves what one op does for a tweak mode ("on", "off" or a preset value).
+func modeVal(t Tweak, o Op, mode string) (val string, unset bool) {
+	switch mode {
+	case "off":
+		val, unset = o.Off, o.OffUnset
+	case "on":
+		val = o.On
+	default:
+		if len(t.Presets) > 0 {
+			val = sub(o.On, mode)
+		} else {
+			val = mode
+		}
+	}
+	return sub(val, mode), unset
+}
+
 // ApplyTweak applies mode "on", "off" or a preset value across all of the tweak's ops (one journal group).
 func ApplyTweak(p *Profile, t Tweak, mode string) []JEntry {
 	group := fmt.Sprintf("%s@%d", t.ID, time.Now().UnixNano()) // unique: one group = one undo step
 	var out []JEntry
 	for _, o := range t.Ops {
-		var val string
-		unset := false
-		switch mode {
-		case "off":
-			val, unset = o.Off, o.OffUnset
-		case "on":
-			val = o.On
-		default:
-			if len(t.Presets) > 0 {
-				val = sub(o.On, mode)
-			} else {
-				val = mode
-			}
-		}
-		val = sub(val, mode)
+		val, unset := modeVal(t, o, mode)
 		out = append(out, ApplyOp(p, group, t.Title, o, val, unset))
 		if out[len(out)-1].Err != "" {
 			break
