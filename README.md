@@ -31,7 +31,7 @@ Rendered from the real terminal output of the demo device (`make demo`) - a pty 
 ![android-tui cockpit at 150x40](docs/captures/cockpit-150x40.png)
 
 More: [command bar](docs/captures/command-bar-150x40.png) · [apps room](docs/captures/apps-150x40.png) ·
-[narrow terminal 80×24](docs/captures/narrow-80x24.png) · plain-text versions in [docs/captures](docs/captures).
+[narrow terminal 80×24](docs/captures/narrow-80x24.png).
 
 ## Mouse and keyboard
 Everything works with the keyboard, the mouse, or both. Lists move with ↑/↓ (j/k), PgUp/PgDn, Home/End; Enter activates;
