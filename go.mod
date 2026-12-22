@@ -1,6 +1,6 @@
 module github.com/madushas/android-tui
 
-go 1.22
+go 1.27
 
 require (
 	github.com/charmbracelet/bubbletea v1.2.4
