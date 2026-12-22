@@ -129,6 +129,7 @@ type Model struct {
 	busy     int
 	frame    int
 	activity bool
+	cmd      *commandBar
 
 	stats       map[string]*core.DevStats
 	info        map[string]map[string]string

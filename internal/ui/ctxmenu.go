@@ -229,7 +229,7 @@ func (m *Model) contextItems(onRow bool) (string, []menuItem) {
 		grouped = true // the palette and help share the Zoom group
 	}
 	items = append(items,
-		menuItem{label: "Actions palette…", key: ":", sep: len(items) > 0 && !grouped, run: func(m *Model) tea.Cmd { return m.palette() }},
+		menuItem{label: "Actions palette…", key: "ctrl+p", sep: len(items) > 0 && !grouped, run: func(m *Model) tea.Cmd { return m.palette() }},
 		menuItem{label: "Help", key: "?", run: func(m *Model) tea.Cmd { m.showHelp(); return nil }})
 	return title, items
 }

@@ -101,6 +101,9 @@ func move(s string, sel *int, n, page int) bool {
 }
 
 func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
+	if m.cmd != nil {
+		return m.commandKey(k)
+	}
 	s := k.String()
 	if s == "ctrl+o" { // context menu that also works inside text-input tabs, where "." is just a character
 		return m.openContextAtSelection()
@@ -115,8 +118,12 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		return nil
 	case s == "ctrl+z":
 		return m.undoLast()
-	case s == "ctrl+p" || (!typing && s == ":"):
+	case s == "ctrl+p":
 		return m.palette()
+	case !typing && s == ":":
+		m.cmd = newCommandBar()
+		m.cmd.cands = m.cmd.match(m)
+		return nil
 	case s == "tab":
 		m.cycle(1)
 		return nil

@@ -87,6 +87,12 @@ func (m *Model) View() string {
 	for len(lines) < m.h-1 {
 		lines = append(lines, "")
 	}
+	if m.cmd != nil { // the command bar and its completions sit just above the status bar
+		cl := m.cmd.view(m.w)
+		for i := range cl {
+			lines[len(lines)-len(cl)+i] = cl[i]
+		}
+	}
 	lines = append(lines[:m.h-1], m.bar())
 	m.topBox = rect{}
 	for i, md := range m.modals {
@@ -397,9 +403,9 @@ func (m *Model) bar() string {
 	switch m.focus {
 	case fDev:
 		if m.tgt().isEmu() {
-			hs = []hint{{"s", "start"}, {"x", "stop"}, {"r", "restart"}, {"c", "cold"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {"n", "new"}, {"d", "del"}, {"e", "edit"}, {":", "actions"}, {"?", "help"}}
+			hs = []hint{{"s", "start"}, {"x", "stop"}, {"r", "restart"}, {"c", "cold"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {"n", "new"}, {"d", "del"}, {"e", "edit"}, {":", "command"}, {"?", "help"}}
 		} else {
-			hs = []hint{{"⏎", "open/connect"}, {"p", "QR pair"}, {"c", "connect"}, {"d", "disconnect"}, {"s", "save"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {":", "actions"}, {"?", "help"}}
+			hs = []hint{{"⏎", "open/connect"}, {"p", "QR pair"}, {"c", "connect"}, {"d", "disconnect"}, {"s", "save"}, {"S", "shot"}, {"I", "install"}, {"t", "shell"}, {":", "command"}, {"?", "help"}}
 		}
 	case fSnap:
 		hs = []hint{{"⏎", "boot"}, {"l", "load live"}, {"n", "save new"}, {"d", "delete"}, {"Tab", "next"}, {"?", "help"}}

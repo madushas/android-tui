@@ -27,7 +27,7 @@ func newOverview() Tab {
 }
 
 func (o *overviewTab) Hints() []hint {
-	return []hint{{"s", "start"}, {"S", "screenshot"}, {"I", "install apk"}, {"t", "shell"}, {"b/o/J/z", "next steps"}, {"↑↓", "scroll"}, {":", "actions"}}
+	return []hint{{"s", "start"}, {"S", "screenshot"}, {"I", "install apk"}, {"t", "shell"}, {"b/o/J/z", "next steps"}, {"↑↓", "scroll"}, {":", "command"}}
 }
 
 func (o *overviewTab) facts(name string) map[string]string {
