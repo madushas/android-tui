@@ -93,7 +93,7 @@ func offlineHelp(t target, adbOK bool) []string {
 		}
 		return []string{t.name() + " is " + t.state() + ".",
 			"s start · c cold boot · H headless — in the Emulators panel (press 1)",
-			"AVD hardware and images: Emulator mode ( } ) → AVD / Images"}
+			"AVD hardware and images: Host room ( } ) → AVD / Images"}
 	case t.valid():
 		switch t.state() {
 		case "unauthorized":
@@ -102,7 +102,7 @@ func offlineHelp(t target, adbOK bool) []string {
 				"Still stuck? Developer options → Revoke USB debugging authorisations, then replug."}
 		case "offline":
 			return []string{t.name() + " is offline: adb sees it but it does not answer.",
-				"Replug the cable or toggle USB debugging. Wi-Fi device: reconnect from Connect mode ( } ).",
+				"Replug the cable or toggle USB debugging. Wi-Fi device: reconnect from the Host room ( } ).",
 				"Last resort: adb kill-server && adb start-server"}
 		case "saved":
 			return []string{t.name() + " is a saved connection (not connected).",
@@ -112,7 +112,7 @@ func offlineHelp(t target, adbOK bool) []string {
 	}
 	return []string{"No target selected.",
 		"Press 1 to pick an emulator or 2 to pick an adb connection.",
-		"No device yet? Plug in a phone with USB debugging on, or pair by QR (Android 11+) in Connect mode.",
+		"No device yet? Plug in a phone with USB debugging on, or pair by QR (Android 11+) in the Host room.",
 		"No emulator yet? Press 1, then n to create an AVD."}
 }
 

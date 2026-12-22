@@ -48,10 +48,10 @@ func (m *Model) curTabs() []Tab {
 // curIdx is the current flat tab index (clamped).
 func (m *Model) curIdx() int { return min(m.tabIdx, len(m.order)-1) }
 
-// modeRange returns the current mode's index and the [lo,hi) range of its tabs in m.order.
-func (m *Model) modeRange() (mi, lo, hi int) {
+// roomRange returns the current mode's index and the [lo,hi) range of its tabs in m.order.
+func (m *Model) roomRange() (mi, lo, hi int) {
 	idx, off := m.curIdx(), 0
-	for i, md := range m.modes {
+	for i, md := range m.rooms {
 		if idx < off+len(md.ids) {
 			return i, off, off + len(md.ids)
 		}
@@ -60,13 +60,13 @@ func (m *Model) modeRange() (mi, lo, hi int) {
 	return 0, 0, len(m.order)
 }
 
-// selectMode jumps to mode ni, resuming the tab last used there.
-func (m *Model) selectMode(ni int) {
-	ms := m.modes
+// selectRoom jumps to mode ni, resuming the tab last used there.
+func (m *Model) selectRoom(ni int) {
+	ms := m.rooms
 	if ni < 0 || ni >= len(ms) {
 		return
 	}
-	mi, _, _ := m.modeRange()
+	mi, _, _ := m.roomRange()
 	m.lastTab[mi] = m.curIdx()
 	start := 0
 	for i := 0; i < ni; i++ {
@@ -80,16 +80,16 @@ func (m *Model) selectMode(ni int) {
 	m.checkSelect()
 }
 
-func (m *Model) switchMode(d int) {
-	mi, _, _ := m.modeRange()
-	n := len(m.modes)
-	m.selectMode((mi + d + n) % n)
+func (m *Model) switchRoom(d int) {
+	mi, _, _ := m.roomRange()
+	n := len(m.rooms)
+	m.selectRoom((mi + d + n) % n)
 }
 
-func (m *Model) clickMode(x int) {
-	for _, h := range m.modeHits {
+func (m *Model) clickRoom(x int) {
+	for _, h := range m.roomHits {
 		if x >= h[0] && x < h[1] {
-			m.selectMode(h[2])
+			m.selectRoom(h[2])
 		}
 	}
 }

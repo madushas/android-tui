@@ -35,8 +35,8 @@ const (
 	fMain
 )
 
-// modeT groups up to 5 related tabs so the tab strip stays small; m.order is the flattened list.
-type modeT struct {
+// roomT groups up to 5 related tabs so the tab strip stays small; m.order is the flattened list.
+type roomT struct {
 	name string
 	ids  []string
 }
@@ -116,9 +116,9 @@ type Model struct {
 	snapSel, snapTop int
 	focus            focusT
 	tabIdx           int // index into order (flat)
-	modes            []modeT
+	rooms            []roomT
 	lastTab          []int    // last tab used in each mode (flat index)
-	modeHits         [][3]int // x0, x1, mode index
+	roomHits         [][3]int // x0, x1, mode index
 	tabs             map[string]Tab
 	order            []string
 

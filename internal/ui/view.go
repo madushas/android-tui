@@ -290,13 +290,13 @@ func (m *Model) panelLog(r rect) []string {
 func (m *Model) panelMain(r rect) []string {
 	tabs := m.curTabs()
 	cur := m.curIdx()
-	mi, lo, hi := m.modeRange()
+	mi, lo, hi := m.roomRange()
 	f := m.focus == fMain
 	// title row: modes
 	var sb strings.Builder
-	m.modeHits = nil
+	m.roomHits = nil
 	x := r.x + 3
-	for i, md := range m.modes {
+	for i, md := range m.rooms {
 		lbl := " " + md.name + " "
 		st := sDim
 		if i == mi {
@@ -306,9 +306,9 @@ func (m *Model) panelMain(r rect) []string {
 			}
 		}
 		sb.WriteString(st.Render(lbl))
-		m.modeHits = append(m.modeHits, [3]int{x, x + sw(lbl), i})
+		m.roomHits = append(m.roomHits, [3]int{x, x + sw(lbl), i})
 		x += sw(lbl)
-		if i < len(m.modes)-1 {
+		if i < len(m.rooms)-1 {
 			sb.WriteString(sDim.Render("│"))
 			x++
 		}
@@ -339,7 +339,7 @@ func (m *Model) panelMain(r rect) []string {
 		}
 	}
 	t := m.tgt()
-	foot := m.modes[mi].name + " › " + tabs[cur].Name() // breadcrumb
+	foot := m.rooms[mi].name + " › " + tabs[cur].Name() // breadcrumb
 	if t.valid() {
 		kind := "adb"
 		if t.isEmu() {

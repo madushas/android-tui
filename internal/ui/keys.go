@@ -12,15 +12,14 @@ import (
 
 const helpText = `android-tui %s — Android device & emulator suite
 
- LAYOUT      [1] Emulators (AVDs)   [2] adb connections (USB / Wi-Fi / remote)   [3] AVD snapshots   Host   Command log
-             The main panel follows what you selected: pick an emulator and you get AVD + Images tabs,
-             pick an adb connection and you get the Connect tab. Both share Overview/Apps/Files/…/System.
- PANELS      Tab / Shift-Tab cycle · 1 emulators · 2 connections · 3 AVD snapshots · →/l into the main panel · Z zoom main panel · Esc back
-             { } switch mode · [ ] switch tab inside the mode · L cycle command log (normal/large/hidden) · F5 / Ctrl-R refresh
+ LAYOUT      [1] devices (emulators + adb connections)   [2] AVD snapshots   [3] main panel   Host   Command log
+             The main panel follows the selected device; the Host room manages AVDs, system images and connections.
+ PANELS      Tab / Shift-Tab cycle · 1 devices · 2 AVD snapshots · 3 main panel · →/l into the main panel · Z zoom main panel · Esc back
+             { } switch room · [ ] switch tab inside the room · L cycle command log (normal/large/hidden) · F5 / Ctrl-R refresh
  LISTS       j/k or ↑/↓ move · PgUp/PgDn page · g/G or Home/End top/bottom · / filter · r reload · Enter activate · Esc back
  MOUSE       click select · double-click = Enter · right-click, . or Ctrl-O = context menu on any list or tab · wheel scrolls · click modes/tabs
- MODES       Device [Overview Apps Files Screen Shell] · Optimize [Tweaks Debloat Procs Control Journal] · Inspect [Logcat Props System Diff Tools]
-             plus Emulator [AVD Images] for an emulator, or Connect for adb connections. { } remembers the last tab used in each mode.
+ ROOMS       Monitor [Overview Props System Diff] · Manage [Apps Procs Files Screen] · Optimize [Tweaks Debloat Control Journal]
+             Tools [Logcat Shell Tools] · Host [AVD Images Connect]. { } remembers the last tab used in each room.
  EVERYWHERE  : or Ctrl-P action palette (type to filter) · ? help · q quit
 
  EMULATORS   s/Enter start · x stop · r restart · c cold boot · H headless · W wipe data · n new · d delete · R rename · C clone
@@ -75,7 +74,7 @@ func (m *Model) cycle(d int) {
 
 // switchTab cycles through the tabs of the current mode only (≤5); { } change mode.
 func (m *Model) switchTab(d int) {
-	_, lo, hi := m.modeRange()
+	_, lo, hi := m.roomRange()
 	n := hi - lo
 	m.tabIdx = lo + (m.curIdx()-lo+d+n)%n
 }
@@ -157,10 +156,10 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			m.switchTab(1)
 			return nil
 		case "{":
-			m.switchMode(-1)
+			m.switchRoom(-1)
 			return nil
 		case "}":
-			m.switchMode(1)
+			m.switchRoom(1)
 			return nil
 		case "L":
 			m.logMode = (m.logMode + 1) % 3
@@ -437,7 +436,7 @@ func (m *Model) mouseMain(ev mouseEv, r rect) tea.Cmd {
 			return m.openContext(ev.x, ev.y, false)
 		}
 		if row == 0 {
-			m.clickMode(ev.x)
+			m.clickRoom(ev.x)
 		} else {
 			m.clickTab(ev.x)
 		}

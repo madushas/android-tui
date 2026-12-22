@@ -21,14 +21,17 @@ func New() *Model {
 	for _, t := range []Tab{newOverview(), newAVD(), newApps(), newFiles(), newProps(), newLogcat(), newShell(), newControl(), newTweaks(), newDebloat(), newProcs(), newScreen(), newDiff(), newJournal(), newTools(), newSystem(), newImages(), newConnect()} {
 		m.tabs[t.id()] = t
 	}
-	device := modeT{"Device", []string{"overview", "apps", "files", "screen", "shell"}}
-	optimize := modeT{"Optimize", []string{"tweaks", "debloat", "procs", "control", "journal"}}
-	inspect := modeT{"Inspect", []string{"logcat", "props", "system", "diff", "tools"}}
-	m.modes = []modeT{device, optimize, inspect, {"Emulator", []string{"avd", "images"}}, {"Connect", []string{"connect"}}}
-	for _, md := range m.modes {
-		m.order = append(m.order, md.ids...)
+	m.rooms = []roomT{
+		{"Monitor", []string{"overview", "props", "system", "diff"}},
+		{"Manage", []string{"apps", "procs", "files", "screen"}},
+		{"Optimize", []string{"tweaks", "debloat", "control", "journal"}},
+		{"Tools", []string{"logcat", "shell", "tools"}},
+		{"Host", []string{"avd", "images", "connect"}},
 	}
-	m.lastTab = make([]int, len(m.modes))
+	for _, rd := range m.rooms {
+		m.order = append(m.order, rd.ids...)
+	}
+	m.lastTab = make([]int, len(m.rooms))
 	m.upd = core.CachedUpdateCount()
 	return m
 }

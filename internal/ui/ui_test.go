@@ -157,6 +157,25 @@ func TestNarrowLayout(t *testing.T) {
 	}
 }
 
+func TestRoomOrder(t *testing.T) {
+	m := New()
+	want := [][]string{
+		{"overview", "props", "system", "diff"},
+		{"apps", "procs", "files", "screen"},
+		{"tweaks", "debloat", "control", "journal"},
+		{"logcat", "shell", "tools"},
+		{"avd", "images", "connect"},
+	}
+	if len(m.rooms) != len(want) {
+		t.Fatalf("rooms: %d", len(m.rooms))
+	}
+	for i, r := range m.rooms {
+		if strings.Join(r.ids, ",") != strings.Join(want[i], ",") {
+			t.Fatalf("room %d: %v want %v", i, r.ids, want[i])
+		}
+	}
+}
+
 func TestUnifiedDeviceSelection(t *testing.T) {
 	m := New()
 	m.sc.Emus = []core.Emu{{Name: "E1", State: "stopped"}}
