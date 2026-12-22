@@ -15,9 +15,9 @@ func (m *Model) narrow() bool { return m.w < 90 }
 func (m *Model) mainOnly() bool { return m.zoom || (m.narrow() && m.focus == fMain) }
 
 func (m *Model) layout() map[string]rect {
-	bh := m.h - 1
+	bh := m.h - 2 // header + status bar
 	if m.mainOnly() {
-		return map[string]rect{"main": {0, 0, m.w, bh}}
+		return map[string]rect{"main": {0, 1, m.w, bh}}
 	}
 	lw := max(30, min(42, m.w*3/10))
 	if m.w < 100 {
@@ -48,16 +48,16 @@ func (m *Model) layout() map[string]rect {
 		logH = bh * 45 / 100
 	}
 	L := map[string]rect{
-		"dev":  {0, 0, lw, rest},
-		"snap": {0, rest, lw, snapH},
+		"dev":  {0, 1, lw, rest},
+		"snap": {0, 1 + rest, lw, snapH},
 	}
 	if hostH > 0 {
-		L["host"] = rect{0, rest + snapH, lw, hostH}
+		L["host"] = rect{0, 1 + rest + snapH, lw, hostH}
 	}
 	if !listsOnly {
-		L["main"] = rect{lw, 0, m.w - lw, bh - logH}
+		L["main"] = rect{lw, 1, m.w - lw, bh - logH}
 		if logH > 0 {
-			L["log"] = rect{lw, bh - logH, m.w - lw, logH}
+			L["log"] = rect{lw, 1 + bh - logH, m.w - lw, logH}
 		}
 	}
 	return L
@@ -88,6 +88,7 @@ func (m *Model) View() string {
 			lines = left
 		}
 	}
+	lines = append([]string{m.headerBar(m.w)}, lines...)
 	for len(lines) < m.h-1 {
 		lines = append(lines, "")
 	}
@@ -110,6 +111,43 @@ func (m *Model) View() string {
 // ─────────────── list panels ───────────────
 
 type lrow struct{ plain, styled, right string }
+
+// headerBar is the one-line device context: state, name, serial, kind and live vitals from the last poll.
+func (m *Model) headerBar(w int) string {
+	t := m.tgt()
+	left := " " + sDim.Render("no device")
+	if t.valid() {
+		g, gs := m.glyph(t.state(), t.isEmu())
+		left = " " + sty(gs).Render(g) + " " + sBold.Render(t.name())
+		if st := t.state(); st != "" {
+			left += sty(gs).Render("  " + st)
+		}
+		if s := t.serial(); s != "" {
+			left += sDim.Render("  " + s)
+		}
+		kind := "adb"
+		if t.isEmu() {
+			kind = "emulator"
+		}
+		left += sDim.Render("  · " + kind)
+	}
+	right := ""
+	if st := m.stat(); st != nil {
+		if n := len(st.CPU); n > 0 {
+			right += fmt.Sprintf("  CPU %3.0f%%", st.CPU[n-1])
+		}
+		if st.MemTotal > 0 {
+			right += fmt.Sprintf("  MEM %3.0f%%", 100*float64(st.MemUsed)/float64(st.MemTotal))
+		}
+		if st.Bat != nil {
+			right += fmt.Sprintf("  BAT %d%%", st.Bat.Level)
+		}
+		if right != "" {
+			right += " "
+		}
+	}
+	return fit(left, w-sw(right)) + sDim.Render(right)
+}
 
 func listBody(rows []lrow, sel int, top *int, w, h int, focused bool) []string {
 	if sel >= *top+h {
