@@ -30,24 +30,16 @@ type (
 type focusT int
 
 const (
-	fEmu focusT = iota
-	fConn
+	fDev focusT = iota
 	fSnap
 	fMain
 )
 
-// modeT groups up to 5 related tabs so the tab strip stays small; m.order[g] is the flattened list.
+// modeT groups up to 5 related tabs so the tab strip stays small; m.order is the flattened list.
 type modeT struct {
 	name string
 	ids  []string
 }
-
-type groupT int
-
-const (
-	gEmu groupT = iota
-	gConn
-)
 
 type snapEnt struct{ name, size string }
 
@@ -120,17 +112,15 @@ type Model struct {
 	hostMu  sync.Mutex
 	scanned bool
 
-	emuSel, emuTop   int
-	connSel, connTop int
+	devSel, devTop   int
 	snapSel, snapTop int
 	focus            focusT
-	grp              groupT
-	tabIdx           [2]int // index into order[grp] (flat)
-	modes            [2][]modeT
-	lastTab          [2][]int // last tab used in each mode (flat index)
+	tabIdx           int // index into order (flat)
+	modes            []modeT
+	lastTab          []int    // last tab used in each mode (flat index)
 	modeHits         [][3]int // x0, x1, mode index
 	tabs             map[string]Tab
-	order            [2][]string
+	order            []string
 
 	modals  []modal
 	toast   string

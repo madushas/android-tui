@@ -16,7 +16,7 @@ func New() *Model {
 	adbOK := core.Which("adb")
 	m := &Model{stats: map[string]*core.DevStats{}, info: map[string]map[string]string{}, infoLoading: map[string]bool{},
 		profiles: map[string]*core.Profile{}, profLoading: map[string]bool{},
-		rects: map[string]rect{}, logMode: 1, focus: fEmu, grp: gEmu, selChanged: time.Now(), haveAdb: adbOK}
+		rects: map[string]rect{}, logMode: 1, focus: fDev, selChanged: time.Now(), haveAdb: adbOK}
 	m.tabs = map[string]Tab{}
 	for _, t := range []Tab{newOverview(), newAVD(), newApps(), newFiles(), newProps(), newLogcat(), newShell(), newControl(), newTweaks(), newDebloat(), newProcs(), newScreen(), newDiff(), newJournal(), newTools(), newSystem(), newImages(), newConnect()} {
 		m.tabs[t.id()] = t
@@ -24,14 +24,11 @@ func New() *Model {
 	device := modeT{"Device", []string{"overview", "apps", "files", "screen", "shell"}}
 	optimize := modeT{"Optimize", []string{"tweaks", "debloat", "procs", "control", "journal"}}
 	inspect := modeT{"Inspect", []string{"logcat", "props", "system", "diff", "tools"}}
-	m.modes[gEmu] = []modeT{device, optimize, inspect, {"Emulator", []string{"avd", "images"}}}
-	m.modes[gConn] = []modeT{device, optimize, inspect, {"Connect", []string{"connect"}}}
-	for g := range m.modes {
-		for _, md := range m.modes[g] {
-			m.order[g] = append(m.order[g], md.ids...)
-		}
-		m.lastTab[g] = make([]int, len(m.modes[g]))
+	m.modes = []modeT{device, optimize, inspect, {"Emulator", []string{"avd", "images"}}, {"Connect", []string{"connect"}}}
+	for _, md := range m.modes {
+		m.order = append(m.order, md.ids...)
 	}
+	m.lastTab = make([]int, len(m.modes))
 	m.upd = core.CachedUpdateCount()
 	return m
 }
@@ -191,21 +188,17 @@ func (m *Model) apply(label string, o core.Op, val string, unset bool, then func
 }
 
 func (m *Model) applyScan(s scanMsg) {
-	t := m.tgt()
-	key := t.key()
+	key := m.tgt().key()
 	m.sc, m.host, m.scanned = s.sc, s.host, true
-	for i, e := range m.sc.Emus {
-		if "e:"+e.Name == key {
-			m.emuSel = i
+	if key != "" { // keep the same device selected across rescans
+		for i, d := range m.devices() {
+			if d.key() == key {
+				m.devSel = i
+				break
+			}
 		}
 	}
-	for i, c := range m.sc.Conns {
-		if "c:"+c.Serial == key {
-			m.connSel = i
-		}
-	}
-	m.emuSel = max(0, min(m.emuSel, len(m.sc.Emus)-1))
-	m.connSel = max(0, min(m.connSel, len(m.sc.Conns)-1))
+	m.devSel = max(0, min(m.devSel, len(m.sc.Emus)+len(m.sc.Conns)-1))
 	live := map[string]bool{}
 	for _, e := range m.sc.Emus {
 		if e.Online() {

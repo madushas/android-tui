@@ -143,18 +143,48 @@ func TestTypedConfirm(t *testing.T) {
 func TestNarrowLayout(t *testing.T) {
 	m := New()
 	m.w, m.h = 80, 30
-	m.focus = fEmu
-	if L := m.layout(); L["main"].w != 0 || L["emu"].w != 80 {
+	m.focus = fDev
+	if L := m.layout(); L["main"].w != 0 || L["dev"].w != 80 {
 		t.Fatalf("narrow + list focus: want lists only, got %+v", L)
 	}
 	m.focus = fMain
-	if L := m.layout(); L["main"].w != 80 || L["emu"].w != 0 {
+	if L := m.layout(); L["main"].w != 80 || L["dev"].w != 0 {
 		t.Fatalf("narrow + main focus: want main only, got %+v", L)
 	}
 	m.w = 140
-	if L := m.layout(); L["main"].w == 0 || L["emu"].w == 0 {
+	if L := m.layout(); L["main"].w == 0 || L["dev"].w == 0 {
 		t.Fatalf("wide: want both columns, got %+v", L)
 	}
+}
+
+func TestUnifiedDeviceSelection(t *testing.T) {
+	m := New()
+	m.sc.Emus = []core.Emu{{Name: "E1", State: "stopped"}}
+	m.sc.Conns = []core.Conn{{Serial: "192.0.2.5:5555", State: "device"}}
+	if got := len(m.devices()); got != 2 {
+		t.Fatalf("devices: %d", got)
+	}
+	m.devSel = 0
+	if m.tgt().name() != "E1" {
+		t.Fatalf("first target: %q", m.tgt().name())
+	}
+	m.devSel = 1
+	if m.tgt().serial() != "192.0.2.5:5555" {
+		t.Fatalf("second target: %q", m.tgt().serial())
+	}
+	m.devSel = 99 // clamps instead of panicking
+	if !m.tgt().valid() {
+		t.Fatal("clamped selection should still be valid")
+	}
+	if !m.selectDevice("192.0.2.5:5555") || m.tgt().serial() != "192.0.2.5:5555" {
+		t.Fatal("selectDevice by serial")
+	}
+	m.sc = core.Scan{} // no devices: an invalid target and keys that never panic
+	m.devSel = 0
+	if m.tgt().valid() {
+		t.Fatal("empty scan: invalid target expected")
+	}
+	m.handleKey(runeKey("j"))
 }
 
 // Pickers must confirm on Enter. (A mis-grouped boolean here once made Enter a silent no-op in most pickers.)

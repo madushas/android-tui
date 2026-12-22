@@ -46,7 +46,7 @@ func rootavdModel(t *testing.T, state string) (*Model, *core.RootAVDPlan) {
 		e.Serial = "emulator-5554"
 	}
 	m.sc.Emus = []core.Emu{e, {Name: "B", State: "stopped"}}
-	m.focus = fEmu
+	m.focus = fDev
 	plan, err := core.PlanRootAVD("A")
 	if err != nil {
 		t.Fatal(err)

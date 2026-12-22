@@ -179,12 +179,9 @@ func (m *Model) openContext(x, y int, onRow bool) tea.Cmd {
 func (m *Model) openContextAtSelection() tea.Cmd {
 	x, y := -1, -1
 	switch m.focus {
-	case fEmu:
-		r := m.rects["emu"]
-		x, y = r.x+4, r.y+1+m.emuSel-m.emuTop
-	case fConn:
-		r := m.rects["conn"]
-		x, y = r.x+4, r.y+1+m.connSel-m.connTop
+	case fDev:
+		r := m.rects["dev"]
+		x, y = r.x+4, r.y+1+m.devSel-m.devTop
 	case fSnap:
 		r := m.rects["snap"]
 		x, y = r.x+4, r.y+1+m.snapSel-m.snapTop
@@ -204,10 +201,12 @@ func (m *Model) contextItems(onRow bool) (string, []menuItem) {
 	var items []menuItem
 	grouped := false
 	switch m.focus {
-	case fEmu:
-		title, items = m.emuMenu()
-	case fConn:
-		title, items = m.connMenu()
+	case fDev:
+		if m.tgt().isEmu() {
+			title, items = m.emuMenu()
+		} else {
+			title, items = m.connMenu()
+		}
 	case fSnap:
 		title, items = m.snapMenu()
 	default:
@@ -307,7 +306,7 @@ func paneItems(specs [][3]string, run func(key string) func(m *Model) tea.Cmd) [
 
 func (m *Model) emuMenu() (string, []menuItem) {
 	run := func(key string) func(m *Model) tea.Cmd {
-		return func(m *Model) tea.Cmd { m.focus = fEmu; return m.keyEmu(key) }
+		return func(m *Model) tea.Cmd { m.focus = fDev; return m.keyEmu(key) }
 	}
 	e := m.emuTarget()
 	if e == nil {
@@ -353,13 +352,13 @@ func (m *Model) emuMenu() (string, []menuItem) {
 
 func (m *Model) connMenu() (string, []menuItem) {
 	run := func(key string) func(m *Model) tea.Cmd {
-		return func(m *Model) tea.Cmd { m.focus = fConn; return m.keyConn(key) }
+		return func(m *Model) tea.Cmd { m.focus = fDev; return m.keyConn(key) }
 	}
 	pairing := [][3]string{{"-", "", ""}, {"Pair by QR code…", "p", ""}, {"Connect by address…", "c", ""}, {"Add saved connection…", "a", ""}}
-	if m.connSel < 0 || m.connSel >= len(m.sc.Conns) {
+	c := m.tgt().conn
+	if c == nil {
 		return "Connections", paneItems(pairing[1:], run)
 	}
-	c := m.sc.Conns[m.connSel]
 	notOnline := ""
 	if !c.Online() {
 		notOnline = "device is not online"

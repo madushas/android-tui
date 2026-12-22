@@ -60,17 +60,11 @@ func (m *Model) setFocus(f focusT) {
 	if f != fMain {
 		m.zoom = false
 	}
-	switch f {
-	case fEmu, fSnap:
-		m.grp = gEmu
-	case fConn:
-		m.grp = gConn
-	}
 	m.checkSelect()
 }
 
 func (m *Model) cycle(d int) {
-	order := []focusT{fEmu, fConn, fSnap, fMain}
+	order := []focusT{fDev, fSnap, fMain}
 	for i, f := range order {
 		if f == m.focus {
 			m.setFocus(order[(i+d+len(order))%len(order)])
@@ -83,7 +77,7 @@ func (m *Model) cycle(d int) {
 func (m *Model) switchTab(d int) {
 	_, lo, hi := m.modeRange()
 	n := hi - lo
-	m.tabIdx[m.grp] = lo + (m.curIdx()-lo+d+n)%n
+	m.tabIdx = lo + (m.curIdx()-lo+d+n)%n
 }
 
 func move(s string, sel *int, n, page int) bool {
@@ -148,13 +142,13 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 			}
 			return nil
 		case "1":
-			m.setFocus(fEmu)
+			m.setFocus(fDev)
 			return nil
 		case "2":
-			m.setFocus(fConn)
+			m.setFocus(fSnap)
 			return nil
 		case "3":
-			m.setFocus(fSnap)
+			m.setFocus(fMain)
 			return nil
 		case "[":
 			m.switchTab(-1)
@@ -178,34 +172,37 @@ func (m *Model) handleKey(k tea.KeyMsg) tea.Cmd {
 		}
 	}
 	switch m.focus {
-	case fEmu:
-		return m.keyEmu(s)
-	case fConn:
-		return m.keyConn(s)
+	case fDev:
+		return m.keyDev(s)
 	case fSnap:
 		return m.keySnap(s)
 	}
 	handled, cmd := m.tab().Key(m, k)
 	if !handled && (s == "esc" || (s == "h" && m.tab().id() != "files") || (s == "left" && m.tab().id() != "files")) {
-		if m.grp == gEmu {
-			m.setFocus(fEmu)
-		} else {
-			m.setFocus(fConn)
-		}
+		m.setFocus(fDev)
 	}
 	return cmd
 }
 
-func (m *Model) keyEmu(s string) tea.Cmd {
-	page := max(1, m.rects["emu"].h-2)
-	if move(s, &m.emuSel, len(m.sc.Emus), page) {
+// keyDev drives the device list: movement, then the keys of the selected target's kind (emulator or connection).
+func (m *Model) keyDev(s string) tea.Cmd {
+	page := max(1, m.rects["dev"].h-2)
+	if move(s, &m.devSel, len(m.devices()), page) {
 		m.checkSelect()
 		return nil
 	}
+	if m.tgt().isEmu() {
+		return m.keyEmu(s)
+	}
+	return m.keyConn(s)
+}
+
+func (m *Model) keyEmu(s string) tea.Cmd {
 	e := m.emuTarget()
 	switch s {
 	case "right", "l":
 		m.setFocus(fMain)
+		return nil
 	case "n":
 		return m.newAVD()
 	case "u":
@@ -269,11 +266,6 @@ func (m *Model) keyEmu(s string) tea.Cmd {
 }
 
 func (m *Model) keyConn(s string) tea.Cmd {
-	page := max(1, m.rects["conn"].h-2)
-	if move(s, &m.connSel, len(m.sc.Conns), page) {
-		m.checkSelect()
-		return nil
-	}
 	conn := m.tabs["connect"].(*connectTab)
 	switch s {
 	case "p":
@@ -292,39 +284,41 @@ func (m *Model) keyConn(s string) tea.Cmd {
 		})
 	case "right", "l":
 		m.setFocus(fMain)
-	}
-	if m.connSel < 0 || m.connSel >= len(m.sc.Conns) {
 		return nil
 	}
-	c := m.sc.Conns[m.connSel]
+	c := m.tgt().conn
+	if c == nil {
+		return nil
+	}
+	cc := *c
 	switch s {
 	case "enter":
-		if c.State == "saved" {
-			return conn.msgJob(m, "connect", func() (bool, string) { return core.AdbConnect(c.Addr) })
+		if cc.State == "saved" {
+			return conn.msgJob(m, "connect", func() (bool, string) { return core.AdbConnect(cc.Addr) })
 		}
 		m.setFocus(fMain)
 	case "d":
-		if c.State == "saved" {
-			core.RemoveSaved(c.Addr)
+		if cc.State == "saved" {
+			core.RemoveSaved(cc.Addr)
 			return m.refreshNow()
 		}
-		if strings.HasPrefix(c.Transport, "wifi") {
+		if strings.HasPrefix(cc.Transport, "wifi") {
 			return conn.msgJob(m, "disconnect", func() (bool, string) {
-				r := core.Run([]string{"adb", "disconnect", c.Serial}, core.Opt{})
+				r := core.Run([]string{"adb", "disconnect", cc.Serial}, core.Opt{})
 				return r.OK(), core.AdbMsg(r)
 			})
 		}
 		m.say("USB devices can't be disconnected — unplug the cable")
 	case "s":
-		conn.saveDev(m, core.Device{Serial: c.Serial, Model: c.Model, Transport: c.Transport})
+		conn.saveDev(m, core.Device{Serial: cc.Serial, Model: cc.Model, Transport: cc.Transport})
 		return m.refreshNow()
 	case "S":
 		return m.screenshot("save")
 	case "I":
 		return m.installAPK("")
 	case "t":
-		if c.Online() {
-			return m.ext(false, "adb", "-s", c.Serial, "shell")
+		if cc.Online() {
+			return m.ext(false, "adb", "-s", cc.Serial, "shell")
 		}
 	case "M":
 		return m.scrcpy()
@@ -338,7 +332,7 @@ func (m *Model) keySnap(s string) tea.Cmd {
 	}
 	e := m.emuTarget()
 	if s == "esc" || s == "h" || s == "left" {
-		m.setFocus(fEmu)
+		m.setFocus(fDev)
 		return nil
 	}
 	if e == nil {
@@ -394,10 +388,8 @@ func (m *Model) handleMouse(msg tea.MouseMsg) tea.Cmd {
 	R := m.rects
 	var cmd tea.Cmd
 	switch {
-	case R["emu"].in(ev.x, ev.y):
-		cmd = m.mouseList(ev, fEmu, R["emu"], &m.emuSel, m.emuTop, len(m.sc.Emus))
-	case R["conn"].in(ev.x, ev.y):
-		cmd = m.mouseList(ev, fConn, R["conn"], &m.connSel, m.connTop, len(m.sc.Conns))
+	case R["dev"].in(ev.x, ev.y):
+		cmd = m.mouseList(ev, fDev, R["dev"], &m.devSel, m.devTop, len(m.devices()))
 	case R["snap"].in(ev.x, ev.y):
 		cmd = m.mouseList(ev, fSnap, R["snap"], &m.snapSel, m.snapTop, len(m.snaps))
 	case R["main"].in(ev.x, ev.y):

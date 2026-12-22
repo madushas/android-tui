@@ -17,7 +17,7 @@ func runeKey(s string) tea.KeyMsg {
 func TestOverviewShortcutKeys(t *testing.T) {
 	m := New()
 	m.sc.Emus = []core.Emu{{Name: "Pixel_9", State: "stopped"}}
-	m.emuSel = 0
+	m.devSel = 0
 	m.focus = fMain
 	o := m.tabs["overview"].(*overviewTab)
 
@@ -29,8 +29,8 @@ func TestOverviewShortcutKeys(t *testing.T) {
 	}
 
 	m.sc.Emus = []core.Emu{{Name: "Pixel_9", State: "running", Serial: "TEST-DEVICE-001"}}
-	m.grp, m.focus = gEmu, fMain
-	m.tabIdx[gEmu] = 0
+	m.focus = fMain
+	m.tabIdx = 0
 	if handled, _ := o.Key(m, runeKey("J")); !handled || m.tab().id() != "journal" {
 		t.Fatalf("J should open Journal, handled=%v tab=%s", handled, m.tab().id())
 	}
