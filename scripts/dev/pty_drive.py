@@ -3,7 +3,9 @@
  w:SECS wait · snap:LABEL print screen · <KEY,KEY> special keys · anything else = literal text
  mouse: click|dclick|rclick@TEXT (cell where TEXT first appears on screen; suffix |L or |R = left/right pane only)
         or click|dclick|rclick:X,Y (0-based)
-        wheelup|wheeldown@TEXT or :X,Y   (SGR mouse reports; the app must have mouse support on)"""
+        wheelup|wheeldown@TEXT or :X,Y   (SGR mouse reports; the app must have mouse support on)
+ png:LABEL saves a PNG of the current screen as $PNG_OUT/LABEL.png (needs Pillow and a monospace font;
+           PNG_FONT / PNG_FONT_BOLD / PNG_SIZE tune it)"""
 import os, pty, re, sys, time, select, fcntl, termios, struct, pyte
 cols, rows = int(os.environ.get("COLS", 140)), int(os.environ.get("ROWS", 42))
 KEYS = {"ENTER": "\r", "TAB": "\t", "ESC": "\x1b", "UP": "\x1b[A", "DOWN": "\x1b[B", "RIGHT": "\x1b[C", "LEFT": "\x1b[D",
@@ -40,6 +42,41 @@ def dump(label):
     print(f"\n──── {label} " + "─" * 60)
     for l in screen.display: print(l.rstrip())
     print("__highlight_rows__ " + ",".join(map(str, sel_rows(41))))
+
+PALETTE = {"black": "#1c1c22", "red": "#e06c75", "green": "#98c379", "brown": "#e5c07b", "yellow": "#e5c07b",
+           "blue": "#61afef", "magenta": "#c678dd", "cyan": "#56b6c2", "white": "#d7dae0",
+           "brightblack": "#5c6370", "brightred": "#e06c75", "brightgreen": "#98c379", "brightyellow": "#e5c07b",
+           "brightblue": "#61afef", "brightmagenta": "#c678dd", "brightcyan": "#56b6c2", "brightwhite": "#ffffff"}
+
+def color(c, default):
+    if not c or c == "default": return default
+    if c in PALETTE: return PALETTE[c]
+    if len(c) == 6: return "#" + c  # 256-colour hex from pyte
+    return default
+
+def png(label, path):
+    """Render the current screen to a PNG with a monospace font (needs Pillow)."""
+    from PIL import Image, ImageDraw, ImageFont
+    fp = os.environ.get("PNG_FONT", "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Regular.ttf")
+    fpb = os.environ.get("PNG_FONT_BOLD", "/usr/share/fonts/TTF/JetBrainsMonoNerdFontMono-Bold.ttf")
+    fs = int(os.environ.get("PNG_SIZE", "14"))
+    font = ImageFont.truetype(fp, fs)
+    try: bold = ImageFont.truetype(fpb, fs)
+    except OSError: bold = font
+    cw = int(round(font.getlength("M")))
+    lh, ox, oy = fs + 4, 12, 8
+    img = Image.new("RGB", (cols * cw + 2 * ox, rows * lh + 2 * oy), "#0f0f14")
+    dr = ImageDraw.Draw(img)
+    for y in range(rows):
+        for x in range(cols):
+            ch = screen.buffer[y].get(x)
+            if ch is None or not ch.data: continue
+            fg, bg = color(ch.fg, "#d0d0d0"), color(ch.bg, None)
+            if ch.reverse: fg, bg = bg or "#d0d0d0", fg
+            if bg: dr.rectangle([ox + x * cw, oy + y * lh, ox + (x + 1) * cw - 1, oy + (y + 1) * lh - 1], fill=bg)
+            dr.text((ox + x * cw, oy + y * lh), ch.data, font=bold if ch.bold else font, fill=fg)
+    img.save(path)
+    print(f"saved {path} ({img.width}x{img.height})")
 def mouse(btn, x, y):
     os.write(fd, f"\x1b[<{btn};{x+1};{y+1}M".encode()); pump(0.05)
     os.write(fd, f"\x1b[<{btn};{x+1};{y+1}m".encode()); pump(0.25)
@@ -67,6 +104,10 @@ for step in sys.argv[1].split(";"):
         continue
     if step.startswith("w:"): pump(float(step[2:])); continue
     if step.startswith("snap"): dump(step); continue
+    if step.startswith("png:"):
+        label = step[4:]
+        png(label, os.path.join(os.environ.get("PNG_OUT", "."), label + ".png"))
+        continue
     if step.startswith("<") and step.endswith(">"):
         for k in step[1:-1].split(","): os.write(fd, KEYS.get(k,k).encode()); pump(0.25)
         continue

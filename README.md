@@ -25,54 +25,13 @@ Common keys: `j`/`k` or arrows move · `g`/`G` or Home/End top/bottom · `/` fil
 
 ## Screens
 
-Real pty captures of the demo device (`make demo`), taken with `scripts/dev/pty_drive.py` at 150×40 - Monitor room with a
-phone selected and the activity rail on the right:
+Rendered from the real terminal output of the demo device (`make demo`) - a pty driven with
+`scripts/dev/pty_drive.py`, drawn with a monospace font. 150×40, Monitor room, activity rail on the right:
 
-```
- ◆ Pixel_7  device  TEST-DEVICE-001  · adb                                                                                         CPU  15%  MEM  85%
-┌─ [1] Devices ──────────────────────────┐┌─  Monitor │ Manage │ Optimize │ Tools │ Host  ───────────────────────┐┌─ Activity ───────────────────────┐
-│ ○ Pixel_9                      36·play ││ Overview │ Props │ System │ Diff                                     ││ 02:07:00 android-tui 8679514-dir…│
-│ ○ Tablet_A                     36·play ││ ◆ Pixel_7  device   TEST-DEVICE-001   [usb]                          ││                                  │
-│▸◆ Pixel_7                          usb ││ ZTE Blade A73 · Android 14 (API 34) ·                                ││                                  │
-│                                        ││ CPU  ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  14.6%         ││                                  │
-│                                        ││                                                                      ││                                  │
-│                                        ││                                                                      ││                                  │
-│                                        ││                                                                    ▄ ││                                  │
-│                                        ││ MEM  ████████████████████████████████████░░░░░░ 18.1G/21.3G  85%     ││                                  │
-│                                        ││                                                                   ▄▄ ││                                  │
-│                                        ││                                                                   ██ ││                                  │
-│                                        ││                                                                   ██ ││                                  │
-│                                        ││ NET  ↓ 25.9K/s     ↑ 249.6K/s                                        ││                                  │
-│                                        ││    ↓                                                               ▁ ││                                  │
-│                                        ││    ↑                                                               █ ││                                  │
-│                                        ││ UP   13h 35m   (sampled every 2s)                                    ││                                  │
-│                                        ││                                                                      ││                                  │
-│                                        ││ ─ Device ─────────────────────────────────────────────────────────── ││                                  │
-│                                        ││ Build    BLADE-14.0.1                                                ││                                  │
-│                                        ││ Screen   1080x2400 @ 420dpi                                          ││                                  │
-│                                        ││ Locale   en-US                                                       ││                                  │
-│                                        ││ Type     user  (adb root works on 'userdebug'/'eng' images)          ││                                  │
-└─────────────────────────────── 3 of 3 ─┘│                                                                      ││                                  │
-┌─ [2] AVD snapshots ────────────────────┐│ ─ Profile ────────────────────────────────────────────────────────── ││                                  │
-│ (emulators only)                       ││ Class    handheld · unisoc · API 34 · shell                          ││                                  │
-│                                        ││ Brands   zte, nubia                                                  ││                                  │
-│                                        ││ Changes  0 revertible  (see the Journal tab)                         ││                                  │
-│                                        ││                                                                      ││                                  │
-│                                        ││ ─ Next steps ─────────────────────────────────────────────────────── ││                                  │
-│                                        ││ • Debloat: see which known bloat packages are on this device  [b]    ││                                  │
-└────────────────────────────────────────┘│ • Wireless debugging is available (Android 11+): Host room › pair by…││                                  │
-┌─ Host ─────────────────────────────────┐│ • 1 Android SDK update(s) available — palette › SDK updates & mainte…││                                  │
-│ CPU ███░░░░░░░░░░░░░░░░░░░░  15%       ││ • No optimisations applied yet — Tweaks lists what fits this device …││                                  │
-│ MEM ████████████████████░░░  85%       ││                                                                      ││                                  │
-│ EMU 0 active · 0B RSS                  ││                                                                      ││                                  │
-│ DSK 7.3G free (AVD volume)             ││                                                                      ││                                  │
-│ KVM ✓ ok   ⬆ 1 SDK update(s): u        ││                                                                      ││                                  │
-└────────────────────────────────────────┘└───────────────────────────────── Monitor › Overview · adb · Pixel_7 ─┘└────────────────────── 1 entries ─┘
- s start  S screenshot  I install apk  t shell  b/o/J/z next steps  ↑↓ scroll  : command  Esc back  ? help
-```
+![android-tui cockpit at 150x40](docs/captures/cockpit-150x40.png)
 
-More captures: [command bar](docs/captures/command-bar-150x40.txt) · [narrow terminal 80×24](docs/captures/narrow-80x24.txt).
-The full-resolution captures are in [docs/captures](docs/captures).
+More: [command bar](docs/captures/command-bar-150x40.png) · [apps room](docs/captures/apps-150x40.png) ·
+[narrow terminal 80×24](docs/captures/narrow-80x24.png) · plain-text versions in [docs/captures](docs/captures).
 
 ## Mouse and keyboard
 Everything works with the keyboard, the mouse, or both. Lists move with ↑/↓ (j/k), PgUp/PgDn, Home/End; Enter activates;
