@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
 ### Added
 - **Cockpit layout:** one device list for emulators and adb connections, five rooms (Monitor · Manage · Optimize · Tools · Host), a device header with live vitals and an activity rail in place of the old command-log panel. `{` `}` switch room, `[` `]` switch tab, `1/2/3` focus the device list, the AVD snapshots or the main panel.
 - **Command bar:** `:` completes over every action; the fuzzy palette stays on `Ctrl-P` and in every context menu.
@@ -39,7 +41,6 @@ All notable changes to this project are documented here. The format follows
 - An adb too old for QR pairing is reported as such (and `doctor` checks the adb version) instead of timing out silently.
 - Names supplied by a device or a remote server (package names, the device model used in file names, download names) can no longer write outside the folder you chose. Package names are validated, every other name is reduced to a single safe path component, and the Control tab quotes every value it sends to the device shell.
 
-### Fixed
 - A data race between the background host-statistics sampling and the screen renderer (a torn read could show a wrong value or, rarely, crash).
 - QR pairing: the one-time password now comes from the system CSPRNG; a failure to get randomness aborts pairing instead of producing a predictable password.
 - Downloads: write and close errors are detected, and an incomplete file is removed instead of being left behind with a hash that looks valid.
